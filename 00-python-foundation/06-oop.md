@@ -1,9 +1,8 @@
 # 06 — OOP: Classes and Objects (Python vs Java side by side)
 
 > Phase 0 · Python foundation. FastAPI, Pydantic, scikit-learn, PyTorch and LangChain are all built from classes. You already know OOP from Java, so this file teaches **Python OOP by comparing it with Java**: **Python on the left, Java on the right**, with the same example and the same output.
-> Running example: **tickets, accounts, transactions, notifiers, shapes and cars** (all small and simple).
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I (or a Java programmer) can get stuck, with the reason explained.
-> All code on both sides was run and gives the output shown in the comments (Java 21, Python 3). Each section follows: Definition → Important points → Syntax and examples.
+> Running example: **tickets, accounts, transactions, notifiers, shapes and cars**. Each section: Definition → Important points → Syntax and examples.
+> `🎯 Interview:` = remember for interviews. `⚠️ Common confusion:` = where I (or a Java programmer) get stuck. All code was run (Java 21, Python 3). Java's `main` wrapper is hidden: `// in main():` marks the calling lines.
 
 ---
 
@@ -53,10 +52,10 @@ Quick word map:
 ### 1.2 Important points
 - Python has **no field declarations**. `self.id = id` inside `__init__` both creates and sets the attribute.
 - `self` must be the **first parameter** of every instance method. Python passes the object there for you, so you call `t.short()` and never write `self` at the call.
-- `t.short()` is the same as `Ticket.short(t)`. This shows what `self` really is: the object, passed as the first argument.
+- `t.short()` is the same as `Ticket.short(t)`: `self` is just the object passed as the first argument.
 - There is **no `new`**. `Ticket(...)` builds the object and calls `__init__`.
 - Python allows **one** `__init__`. Instead of overloading, give parameters **default values** (`category="other"`).
-- Technically `__new__` creates the object and `__init__` fills it, but you almost never write `__new__`.
+- `__new__` creates the object and `__init__` fills it; you almost never write `__new__`.
 
 ### 1.3 Syntax
 ```
@@ -77,7 +76,7 @@ obj.method_name(arg)             # call a method
 
 ```text
 PYTHON                                              | JAVA
-----------------------------------------------------+----------------------------------------------------------------------
+----------------------------------------------------+---------------------------------------------------------------
 class Ticket:                                       | class Ticket {
     def __init__(self, id, text, category="other"): |     int id;
         self.id = id                                |     String text;
@@ -99,16 +98,12 @@ print(t2.category)      # other                     |     Ticket(int id, String 
                                                     |     }
                                                     | }
                                                     |
-                                                    | public class Main {
-                                                    |     public static void main(String[] args) {
-                                                    |         Ticket t = new Ticket(101, "Refund not received", "billing");
-                                                    |         Ticket t2 = new Ticket(102, "Cannot login now");
-                                                    |         System.out.println(t.shortText());      // #101: Refund not
-                                                    |         System.out.println(t2.category);        // other
-                                                    |     }
-                                                    | }
+                                                    | // in main():
+                                                    | Ticket t = new Ticket(101, "Refund not received", "billing");
+                                                    | Ticket t2 = new Ticket(102, "Cannot login now");
+                                                    | System.out.println(t.shortText());      // #101: Refund not
+                                                    | System.out.println(t2.category);        // other
 ```
-
 
 Other things you can do with an object:
 ```python
@@ -120,14 +115,13 @@ t.priority = "high"               # Python even allows NEW attributes later (Jav
 t.__dict__                        # {'id': 101, 'text': 'Refund not received', 'category': 'refund', 'priority': 'high'}
 Ticket.short(t)                   # same as t.short()
 ```
-`obj.__dict__` shows all attributes as a dict. It is useful for debugging.
+`obj.__dict__` shows all attributes as a dict (good for debugging).
 
 ### 1.5 Default values replace overloaded constructors
 Java has no default values, so it needs several methods with the same name (**overloading**). Python needs one function.
-
 ```text
 PYTHON                          | JAVA
---------------------------------+----------------------------------------------------
+--------------------------------+-----------------------------------------------------
 # one function, a default value | public class Main {
 def add(a, b, c=0):             |     // two methods, same name, different parameters
     return a + b + c            |     static int add(int a, int b) {
@@ -146,7 +140,6 @@ print(add(1, 2, 3))     # 6     |
                                 | }
 ```
 
-
 Python has **no method overloading**. If you define two methods with the same name, the second one silently replaces the first. Use default values, `*args`, or `if` checks inside one function.
 🎯 **Interview:** Python has no overloading; use default arguments or `*args`. `__init__` is not the real constructor (`__new__` is), but `__init__` is where you set up attributes.
 
@@ -157,7 +150,7 @@ Java forgives forgetting `this` because the compiler resolves the field. In Pyth
 
 ```text
 PYTHON                                              | JAVA
-----------------------------------------------------+-------------------------------------------------------------------
+----------------------------------------------------+--------------------------------------------------------------------
 class Account:                                      | class Account {
     def __init__(self, owner):                      |     String owner;
         # BUG: only changes the local variable      |     Account(String owner) {
@@ -170,34 +163,27 @@ print(a.owner)                                      | }
 # Fix:  self.owner = owner                          | // Fix:  this.owner = owner;
 ```
 
-
 The same idea in both languages: you must say **which** `owner` you mean (`self.owner` / `this.owner`). Python fails loudly with `AttributeError`; Java silently leaves `null`.
 
 **The opposite mistake: forgetting `self` in the method's parameter list.**
 
-```text
-PYTHON                                            | JAVA
---------------------------------------------------+---------------------------------------------------------------------
-class NoSelf:                                     | class NoSelf {
-    def hello():                   # forgot self  |     // no "self" parameter exists in Java:
-        return "hi"                               |     String hello() {
-                                                  |         return "hi";               // `this` is passed automatically
-NoSelf().hello()                                  |     }
-# TypeError: NoSelf.hello() takes 0 positional    | }
-# arguments but 1 was given                       |
-# Python passed the object as the first argument, |
-# but there was no parameter to receive it.       |
-```
+```python
+class NoSelf:
+    def hello():                   # forgot self
+        return "hi"
 
+NoSelf().hello()
+# TypeError: NoSelf.hello() takes 0 positional
+# arguments but 1 was given
+# Python passed the object as the first argument,
+# but there was no parameter to receive it.
+```
+Java has no `self` parameter (`this` is automatic), so this mistake cannot happen there.
 
 **Rule:** in Python, every instance method starts with `self`, and every attribute is read and written as `self.name`.
 
 ### 1.7 ⚠️ Common confusion: `print` an object
-Without `__repr__` / `__str__` the output is useless (like Java's default `Ticket@1b6d3586`):
-```python
-print(t)     # <__main__.Ticket object at 0x7ff4fa336f90>
-```
-Fixing it is in section 5.
+Without `__repr__` / `__str__` the output is useless (like Java's `Ticket@1b6d3586`): `print(t)` gives `<__main__.Ticket object at 0x7ff4fa336f90>`. Fix: section 5.
 
 ---
 
@@ -218,7 +204,7 @@ ClassName.shared                  # read through the class name
 
 ```text
 PYTHON                                       | JAVA
----------------------------------------------+-------------------------------------------------------------------
+---------------------------------------------+--------------------------------------------------------------------
 class Counter:                               | class Counter {
     # class attribute: shared                |     static int total = 0;        // static field: shared
     total = 0                                |     int n;                       // instance field: one per object
@@ -229,16 +215,12 @@ class Counter:                               | class Counter {
         self.n = Counter.total               |     }
                                              | }
 a = Counter()                                |
-b = Counter()                                | public class Main {
-print(a.n, b.n, Counter.total)   # 1 2 2     |     public static void main(String[] args) {
-                                             |         Counter a = new Counter();
-                                             |         Counter b = new Counter();
-                                             |         // 1 2 2
-                                             |         System.out.println(a.n + " " + b.n + " " + Counter.total);
-                                             |     }
-                                             | }
+b = Counter()                                | // in main():
+print(a.n, b.n, Counter.total)   # 1 2 2     | Counter a = new Counter();
+                                             | Counter b = new Counter();
+                                             | // 1 2 2
+                                             | System.out.println(a.n + " " + b.n + " " + Counter.total);
 ```
-
 
 Important points:
 - Change a class attribute through the **class name** (`Counter.total += 1`). If you write `self.total += 1`, Python makes a **new instance attribute** that hides the class one, and the shared counter does not change.
@@ -249,7 +231,7 @@ In Java, `List<String> tags = new ArrayList<>();` written in the class body is a
 
 ```text
 PYTHON                                          | JAVA
-------------------------------------------------+-----------------------------------------------
+------------------------------------------------+------------------------------------------------
 class Bad:                                      | import java.util.*;
     # class-body assignment = CLASS attribute = |
     # shared!                                   | class Good {
@@ -261,31 +243,22 @@ class Bad:                                      | import java.util.*;
 p = Bad()                                       |     }
 q = Bad()                                       | }
 p.add("a")                                      |
-# ['a']   q got p's tag                         | public class Main {
-print(q.tags)                                   |     public static void main(String[] args) {
-                                                |         Good p = new Good();
-                                                |         Good q = new Good();
-                                                |         p.add("a");
-                                                |         // []   q is not affected
-                                                |         System.out.println(q.tags);
-                                                |     }
-                                                | }
+# ['a']   q got p's tag                         | // in main():
+print(q.tags)                                   | Good p = new Good();
+                                                | Good q = new Good();
+                                                | p.add("a");
+                                                | // []   q is not affected
+                                                | System.out.println(q.tags);
 ```
-
 
 **Fix in Python:** create the list inside `__init__` with `self.`, so each object gets its own:
 ```python
 class Good:
     def __init__(self):
         self.tags = []          # a NEW list for each object
-
-x = Good(); y = Good()
-x.tags.append("a")
-y.tags                          # []
-x.tags                          # ['a']
 ```
 **Rule:** put **changing data** (lists, dicts, counters per object) in `__init__` with `self.`. Use class attributes only for **constants** and **shared counters**.
-This was my Practice 1 task: `items = []` in the class body made `p.add(1)` appear in `q.items` (`[1]`). The fix was `self.items = []` in `__init__`, because `__init__` runs again for every new object, while a class-body list is created only once.
+My Practice 1 bug was exactly this: `items = []` in the class body made `p.add(1)` appear in `q.items`. `__init__` runs for every new object; a class-body list is created only once.
 🎯 **Interview:** instance vs class attributes, and why a mutable class attribute is shared.
 
 ---
@@ -321,7 +294,7 @@ class ClassName:
 
 ```text
 PYTHON                                               | JAVA
------------------------------------------------------+---------------------------------------------------------------------
+-----------------------------------------------------+--------------------------------------------------------------
 class Account:                                       | class Account {
     def __init__(self, owner, balance=0.0):          |     String owner;
         self.owner = owner                           |     double balance;
@@ -349,44 +322,38 @@ b = Account.from_csv("Bob,20")                       |         return amount > 0
 # Bob 20.0                                           |     }
 print(b.owner, b.balance)                            | }
 print(Account.is_valid_amount(-5))           # False |
-                                                     | public class Main {
-                                                     |     public static void main(String[] args) {
-                                                     |         Account a = new Account("Ann", 100.0);
-                                                     |         System.out.println(a.deposit(50.0));                // 150.0
-                                                     |         Account b = Account.fromCsv("Bob,20");
-                                                     |         // Bob 20.0
-                                                     |         System.out.println(b.owner + " " + b.balance);
-                                                     |         System.out.println(Account.isValidAmount(-5));      // false
-                                                     |     }
-                                                     | }
+                                                     | // in main():
+                                                     | Account a = new Account("Ann", 100.0);
+                                                     | System.out.println(a.deposit(50.0));                // 150.0
+                                                     | Account b = Account.fromCsv("Bob,20");
+                                                     | // Bob 20.0
+                                                     | System.out.println(b.owner + " " + b.balance);
+                                                     | System.out.println(Account.isValidAmount(-5));      // false
 ```
-
 
 ### 3.5 Class methods and subclasses (a real difference from Java)
 In Python, `cls` is **whichever class you called it on**. A Java `static` method always builds the same class.
 
-```text
-PYTHON                                      | JAVA
---------------------------------------------+---------------------------------------------------------------------
-class Account:                              | class Account {
-    def __init__(self, owner, balance=0.0): |     static Account fromCsv(String line) {
-        self.owner = owner                  |         String[] p = line.split(",");
-        self.balance = balance              |         // always an Account
-                                            |         return new Account(p[0], Double.parseDouble(p[1]));
-    @classmethod                            |     }
-    def from_csv(cls, line):                | }
-        owner, bal = line.split(",")        | class Savings extends Account { }
-        # cls = the class it was called on  |
-        return cls(owner, float(bal))       | // Savings.fromCsv("Cy,10") still returns an Account, not a Savings.
-                                            | // Static methods are not "polymorphic" in Java.
-class Savings(Account):                     |
-    pass                                    |
-                                            |
-s = Savings.from_csv("Cy,10")               |
-# Savings   (not Account)                   |
-print(type(s).__name__)                     |
-```
+```python
+class Account:
+    def __init__(self, owner, balance=0.0):
+        self.owner = owner
+        self.balance = balance
 
+    @classmethod
+    def from_csv(cls, line):
+        owner, bal = line.split(",")
+        # cls = the class it was called on
+        return cls(owner, float(bal))
+
+class Savings(Account):
+    pass
+
+s = Savings.from_csv("Cy,10")
+# Savings   (not Account)
+print(type(s).__name__)
+```
+In Java a `static` method always builds the same class: `Savings.fromCsv(...)` would still return an `Account`, so static methods are not polymorphic.
 
 🎯 **Interview:** instance vs class vs static method, and why alternative constructors are class methods. Real examples: Pandas `DataFrame.from_dict(...)`, Pydantic `Model.model_validate(data)`.
 
@@ -406,7 +373,7 @@ print(type(s).__name__)                     |
 
 ```text
 PYTHON                                            | JAVA
---------------------------------------------------+-----------------------------------------------------------------
+--------------------------------------------------+------------------------------------------------------------------
 class Acc2:                                       | class Acc2 {
     def __init__(self):                           |     protected int balance = 10;
         # internal by convention                  |     private int pin = 1234;
@@ -424,7 +391,6 @@ x._Acc2__pin                                      |
 # ['_balance', '_Acc2__pin']                      |
 list(x.__dict__)                                  |
 ```
-
 
 ⚠️ **Common confusion:** `_name` and `__name` do **not** make data private. Python trusts programmers ("we are all consenting adults"). Use `_name` to say "internal", and use `@property` (next) when you need real control.
 
@@ -445,7 +411,7 @@ def name(self, value):          # setter: runs on  obj.name = value
 
 ```text
 PYTHON                                              | JAVA
-----------------------------------------------------+-------------------------------------------------------
+----------------------------------------------------+--------------------------------------------------------
 class Account:                                      | class Account {
     def __init__(self, owner, balance):             |     private String owner;
         self.owner = owner                          |     // private: only this class can touch it
@@ -471,22 +437,18 @@ a.balance = 50.0                                    |         this.balance = val
 print(a.balance)                             # 50.0 |     }
 try:                                                | }
     a.balance = -5                                  |
-except ValueError as e:                             | public class Main {
-    # balance cannot be negative                    |     public static void main(String[] args) {
-    print(e)                                        |         Account a = new Account("Ann", 100.0);
-                                                    |         // you must call the method
-                                                    |         a.setBalance(50.0);
-                                                    |         System.out.println(a.getBalance());  // 50.0
-                                                    |         try {
-                                                    |             a.setBalance(-5);
-                                                    |         } catch (IllegalArgumentException e) {
-                                                    |             // balance cannot be negative
-                                                    |             System.out.println(e.getMessage());
-                                                    |         }
-                                                    |     }
+except ValueError as e:                             | // in main():
+    # balance cannot be negative                    | Account a = new Account("Ann", 100.0);
+    print(e)                                        | // you must call the method
+                                                    | a.setBalance(50.0);
+                                                    | System.out.println(a.getBalance());  // 50.0
+                                                    | try {
+                                                    |     a.setBalance(-5);
+                                                    | } catch (IllegalArgumentException e) {
+                                                    |     // balance cannot be negative
+                                                    |     System.out.println(e.getMessage());
                                                     | }
 ```
-
 
 Important points:
 - **Outside code is just `a.balance = 50.0`.** In Java you must write `a.setBalance(50.0)`.
@@ -499,26 +461,24 @@ Important points:
 ### 4.4 Read-only and computed properties
 A property with **no setter** is read-only. It is also the way to expose a **computed** value without brackets.
 
-```text
-PYTHON                                         | JAVA
------------------------------------------------+-----------------------------------------------------------------
-class Acc:                                     | class Acc {
-    def __init__(self, balance):               |     private double balance;
-        self._balance = balance                |     Acc(double balance) { this.balance = balance; }
-                                               |
-    # computed; no setter                      |     boolean isEmpty() {              // a getter only, no setter
-    @property                                  |         return balance == 0;
-    def is_empty(self):                        |     }
-        return self._balance == 0              | }
-                                               |
-a = Acc(0)                                     | // new Acc(0).isEmpty()   -> true     (brackets needed)
-# True     (no brackets)                       |
-a.is_empty                                     |
-a.is_empty = False                             |
-# AttributeError: property 'is_empty' of 'Acc' |
-# object has no setter                         |
-```
+```python
+class Acc:
+    def __init__(self, balance):
+        self._balance = balance
 
+    # computed; no setter
+    @property
+    def is_empty(self):
+        return self._balance == 0
+
+a = Acc(0)
+# True     (no brackets)
+a.is_empty
+a.is_empty = False
+# AttributeError: property 'is_empty' of 'Acc'
+# object has no setter
+```
+Java: a getter only (`boolean isEmpty()`, called **with** brackets) and no setter.
 
 🎯 **Interview:** why `@property` instead of `get_x()` / `set_x()`? It keeps attribute syntax, allows validation later and can compute values. `_x` is convention, `__x` is name mangling, and neither is real privacy. Real example: Pydantic and FastAPI validate fields so bad data is rejected early.
 
@@ -560,7 +520,7 @@ def __lt__(self, other):        return self.attr < other.attr
 
 ```text
 PYTHON                                                            | JAVA
-------------------------------------------------------------------+--------------------------------------------------------------------
+------------------------------------------------------------------+---------------------------------------------------------------------
 class Transaction:                                                | import java.util.*;
     def __init__(self, id, amount):                               |
         self.id = id                                              | class Transaction implements Comparable<Transaction> {
@@ -593,28 +553,24 @@ print(a == b)               # True   (same id)                    |     public i
 print(a is b)                                                     |     }
 # 2      (a and b count as one)                                   | }
 print(len({a, b, c}))                                             |
-# [Transaction(id=2, amount=100), Transaction(id=1,               | public class Main {
-# amount=500)]                                                    |     public static void main(String[] args) {
-print(sorted([a, c]))                                             |         Transaction a = new Transaction(1, 500);
-                                                                  |         Transaction b = new Transaction(1, 900);
-                                                                  |         Transaction c = new Transaction(2, 100);
-                                                                  |         // Transaction(id=1, amount=500)
-                                                                  |         System.out.println(a);
-                                                                  |         // true
-                                                                  |         System.out.println(a.equals(b));
-                                                                  |         // false
-                                                                  |         System.out.println(a == b);
-                                                                  |         // 2
-                                                                  |         System.out.println(new HashSet<>(List.of(a, b, c)).size());
-                                                                  |         List<Transaction> list = new ArrayList<>(List.of(a, c));
-                                                                  |         Collections.sort(list);
-                                                                  |         // [Transaction(id=2, amount=100), Transaction(id=1,
-                                                                  |         // amount=500)]
-                                                                  |         System.out.println(list);
-                                                                  |     }
-                                                                  | }
+# [Transaction(id=2, amount=100), Transaction(id=1,               | // in main():
+# amount=500)]                                                    | Transaction a = new Transaction(1, 500);
+print(sorted([a, c]))                                             | Transaction b = new Transaction(1, 900);
+                                                                  | Transaction c = new Transaction(2, 100);
+                                                                  | // Transaction(id=1, amount=500)
+                                                                  | System.out.println(a);
+                                                                  | // true
+                                                                  | System.out.println(a.equals(b));
+                                                                  | // false
+                                                                  | System.out.println(a == b);
+                                                                  | // 2
+                                                                  | System.out.println(new HashSet<>(List.of(a, b, c)).size());
+                                                                  | List<Transaction> list = new ArrayList<>(List.of(a, c));
+                                                                  | Collections.sort(list);
+                                                                  | // [Transaction(id=2, amount=100), Transaction(id=1,
+                                                                  | // amount=500)]
+                                                                  | System.out.println(list);
 ```
-
 
 ⚠️ **Common confusion (my Practice 1 mistake):** I copied the `T2(...)` example into `__repr__` for `Transaction`, so it printed the wrong class name and left out `status`. A `__repr__` must show the **real class name and every attribute**:
 ```python
@@ -637,7 +593,7 @@ These make your objects behave like built-in things. In Java you must call named
 
 ```text
 PYTHON                                             | JAVA
----------------------------------------------------+-------------------------------------------------------------------
+---------------------------------------------------+------------------------------------------------------------
 class Basket:                                      | import java.util.*;
     def __init__(self, items):                     |
         self.items = items                         | class Basket {
@@ -663,16 +619,12 @@ print(d(5))                   # 10                 | class Doubler {
                                                    |     }
                                                    | }
                                                    |
-                                                   | public class Main {
-                                                   |     public static void main(String[] args) {
-                                                   |         Basket b = new Basket(List.of("apple", "mango", "grape"));
-                                                   |         // 3 mango
-                                                   |         System.out.println(b.size() + " " + b.get(1));
-                                                   |         System.out.println(new Doubler().apply(5));        // 10
-                                                   |     }
-                                                   | }
+                                                   | // in main():
+                                                   | Basket b = new Basket(List.of("apple", "mango", "grape"));
+                                                   | // 3 mango
+                                                   | System.out.println(b.size() + " " + b.get(1));
+                                                   | System.out.println(new Doubler().apply(5));        // 10
 ```
-
 
 Why `__call__` matters for AI: in PyTorch, `model(x)` works because `nn.Module` defines `__call__`, which runs your `forward` method. scikit-learn and LangChain objects use the same idea.
 
@@ -705,7 +657,7 @@ class Child(Parent):
 
 ```text
 PYTHON                                              | JAVA
-----------------------------------------------------+-------------------------------------------------------------------
+----------------------------------------------------+-----------------------------------------------------------------
 class Notifier:                                     | class Notifier {
     def __init__(self, name):                       |     String name;
         self.name = name                            |
@@ -735,19 +687,15 @@ print(issubclass(EmailNotifier, Notifier))   # True |     @Override
                                                     |     }
                                                     | }
                                                     |
-                                                    | public class Main {
-                                                    |     public static void main(String[] args) {
-                                                    |         EmailNotifier n = new EmailNotifier("alerts", "a@x.com");
-                                                    |         // EMAIL to a@x.com | alerts: Refund done
-                                                    |         System.out.println(n.send("Refund done"));
-                                                    |         System.out.println(n instanceof Notifier);        // true
-                                                    |         System.out.println(
-                                                    |             // true
-                                                    |             Notifier.class.isAssignableFrom(EmailNotifier.class));
-                                                    |     }
-                                                    | }
+                                                    | // in main():
+                                                    | EmailNotifier n = new EmailNotifier("alerts", "a@x.com");
+                                                    | // EMAIL to a@x.com | alerts: Refund done
+                                                    | System.out.println(n.send("Refund done"));
+                                                    | System.out.println(n instanceof Notifier);        // true
+                                                    | System.out.println(
+                                                    |     // true
+                                                    |     Notifier.class.isAssignableFrom(EmailNotifier.class));
 ```
-
 
 ⚠️ **Common confusion: forgetting `super().__init__(...)`.**
 ```python
@@ -769,35 +717,27 @@ In Java the same code would work because `super()` is called implicitly (as long
 
 ### 7.2 Polymorphism through inheritance (same idea as Java)
 
-```text
-PYTHON                                 | JAVA
----------------------------------------+---------------------------------------------------------------------
-class Notifier:                        | class Notifier {
-    def send(self, msg):               |     String send(String msg) { return "base: " + msg; }
-        return "base: " + msg          | }
-                                       |
-class Email(Notifier):                 | class Email extends Notifier {
-    def send(self, msg):               |     @Override String send(String msg) { return "EMAIL: " + msg; }
-        return "EMAIL: " + msg         | }
-                                       |
-class Sms(Notifier):                   | class Sms extends Notifier {
-    def send(self, msg):               |     @Override String send(String msg) { return "SMS: " + msg; }
-        return "SMS: " + msg           | }
-                                       |
-# one loop, three different behaviours | public class Main {
-for n in [Email(), Sms(), Notifier()]: |     public static void main(String[] args) {
-    print(n.send("hi"))                |         // parent type holds children
-# EMAIL: hi                            |         Notifier[] all = { new Email(), new Sms(), new Notifier() };
-# SMS: hi                              |         for (Notifier n : all) {
-# base: hi                             |             System.out.println(n.send("hi"));
-                                       |         }
-                                       |         // EMAIL: hi
-                                       |         // SMS: hi
-                                       |         // base: hi
-                                       |     }
-                                       | }
-```
+```python
+class Notifier:
+    def send(self, msg):
+        return "base: " + msg
 
+class Email(Notifier):
+    def send(self, msg):
+        return "EMAIL: " + msg
+
+class Sms(Notifier):
+    def send(self, msg):
+        return "SMS: " + msg
+
+# one loop, three different behaviours
+for n in [Email(), Sms(), Notifier()]:
+    print(n.send("hi"))
+# EMAIL: hi
+# SMS: hi
+# base: hi
+```
+Java is the same idea: a `Notifier[]` holds `Email`, `Sms` and `Notifier` objects, and the `@Override` method of each object runs.
 
 ### 7.3 Duck typing (the Python difference)
 Python does not need a shared parent or `implements`. If the object **has the method**, you can call it. ("If it walks like a duck and quacks like a duck, it is a duck.")
@@ -806,7 +746,7 @@ In Java, `Email` and `Slack` must both say `implements Sender` before one method
 
 ```text
 PYTHON                                     | JAVA
--------------------------------------------+----------------------------------------------------------------------
+-------------------------------------------+-----------------------------------------------------------------------
 from typing import Protocol                | import java.util.*;
                                            |
 # like a Java interface                    | interface Sender {                                    // interface
@@ -844,7 +784,6 @@ print(broadcast([Email(), Slack()], "hi")) |     static List<String> broadcast(L
                                            | }
 ```
 
-
 Important points:
 - **`Protocol` is checked by tools like mypy, not at run time.** The program works even without it.
 - Duck typing is why Python libraries are flexible: anything with `.fit()` and `.predict()` works as a scikit-learn model; anything with `.read()` works as a file.
@@ -879,7 +818,7 @@ class Child(Base):
 
 ```text
 PYTHON                                               | JAVA
------------------------------------------------------+--------------------------------------------------------------------
+-----------------------------------------------------+-------------------------------------------------------------
 from abc import ABC, abstractmethod                  | // abstract class
                                                      | abstract class Shape {
 # abstract class                                     |     // abstract method: no body
@@ -902,15 +841,13 @@ try:                                                 |         return w * h;
     # cannot create an abstract class                |     }
     Shape()                                          | }
 except TypeError as e:                               |
-    # Can't instantiate abstract class Shape without | public class Main {
-    # an implementation for abstract method 'area'   |     public static void main(String[] args) {
-    print(e)                                         |         // compile error: Shape is abstract; cannot be instantiated
-                                                     |         // new Shape();
-# 12                                                 |         System.out.println(new Rectangle(3, 4).area());    // 12
-print(Rectangle(3, 4).area())                        |     }
-                                                     | }
+    # Can't instantiate abstract class Shape without | // in main():
+    # an implementation for abstract method 'area'   | // compile error: Shape is abstract; cannot be instantiated
+    print(e)                                         | // new Shape();
+                                                     | System.out.println(new Rectangle(3, 4).area());    // 12
+# 12                                                 |
+print(Rectangle(3, 4).area())                        |
 ```
-
 
 Important points:
 - If a child forgets to implement an abstract method, **it** cannot be created either (`TypeError`).
@@ -932,37 +869,24 @@ Important points:
 
 ### 9.3 Example
 
-```text
-PYTHON                                              | JAVA
-----------------------------------------------------+------------------------------------------------
-class Engine:                                       | class Engine {
-    def start(self):                                |     String start() {
-        return "engine started"                     |         return "engine started";
-                                                    |     }
-# a Car HAS an engine                               | }
-class Car:                                          |
-    def __init__(self, engine):                     | // a Car HAS an engine
-        self.engine = engine                        | class Car {
-                                                    |     Engine engine;
-    def drive(self):                                |
-        return self.engine.start() + ", car moving" |     Car(Engine engine) {
-                                                    |         this.engine = engine;
-c = Car(Engine())                                   |     }
-# engine started, car moving                        |
-print(c.drive())                                    |     String drive() {
-                                                    |         return engine.start() + ", car moving";
-                                                    |     }
-                                                    | }
-                                                    |
-                                                    | public class Main {
-                                                    |     public static void main(String[] args) {
-                                                    |         Car c = new Car(new Engine());
-                                                    |         // engine started, car moving
-                                                    |         System.out.println(c.drive());
-                                                    |     }
-                                                    | }
-```
+```python
+class Engine:
+    def start(self):
+        return "engine started"
 
+# a Car HAS an engine
+class Car:
+    def __init__(self, engine):
+        self.engine = engine
+
+    def drive(self):
+        return self.engine.start() + ", car moving"
+
+c = Car(Engine())
+# engine started, car moving
+print(c.drive())
+```
+Java is the same: `class Car { Engine engine; ... }` with the engine passed to the constructor.
 
 A bigger one that mixes everything so far (Python only; it runs): an ABC, concrete classes and composition. The `Report` can use any formatter.
 ```python
@@ -1005,7 +929,7 @@ A **mixin** is a small class that adds one ability (logging, caching) and is mea
 
 ```text
 PYTHON                               | JAVA
--------------------------------------+--------------------------------------------------------------
+-------------------------------------+---------------------------------------------------------------
 class Loggable:                      | interface Loggable {
     def log(self, m):                |     default String log(String m) { return "LOG: " + m; }
         return "LOG: " + m           | }
@@ -1019,44 +943,38 @@ class Service(Loggable, Cacheable):  | class Service implements Loggable, Cachea
     pass                             | // (class Service extends A, B is NOT allowed)
                                      | }
 s = Service()                        |
-print(s.log("x"))        # LOG: x    | public class Main {
-print(s.cache("y"))      # CACHED: y |     public static void main(String[] args) {
-                                     |         Service s = new Service();
-                                     |         System.out.println(s.log("x"));      // LOG: x
-                                     |         System.out.println(s.cache("y"));    // CACHED: y
-                                     |     }
-                                     | }
+print(s.log("x"))        # LOG: x    | // in main():
+print(s.cache("y"))      # CACHED: y | Service s = new Service();
+                                     | System.out.println(s.log("x"));      // LOG: x
+                                     | System.out.println(s.cache("y"));    // CACHED: y
 ```
-
 
 ### 10.3 MRO: which parent wins?
 **MRO** (Method Resolution Order) is the order Python searches for a method: the class itself, then its parents left to right, with each class appearing once and always before its own parents. `super()` follows this order, and `Class.__mro__` shows it.
 
-```text
-PYTHON                                 | JAVA
----------------------------------------+--------------------------------------------------------------------
-class A:                               | // COMPILE ERROR: a class can have only ONE parent
-    def hello(self):                   | // class D extends B, C { }
-        return "A"                     | //
-                                       | // Java avoids the "diamond problem" by allowing only one parent
-class B(A):                            | // class.
-    def hello(self):                   | // For "many abilities", use interfaces:  class D implements I1, I2
-        return "B->" + super().hello() | // { }
-                                       |
-class C(A):                            |
-    def hello(self):                   |
-        return "C->" + super().hello() |
-                                       |
-class D(B, C):                         |
-    def hello(self):                   |
-        return "D->" + super().hello() |
-                                       |
-# D->B->C->A                           |
-print(D().hello())                     |
-# ['D', 'B', 'C', 'A', 'object']       |
-print([k.__name__ for k in D.__mro__]) |
-```
+```python
+class A:
+    def hello(self):
+        return "A"
 
+class B(A):
+    def hello(self):
+        return "B->" + super().hello()
+
+class C(A):
+    def hello(self):
+        return "C->" + super().hello()
+
+class D(B, C):
+    def hello(self):
+        return "D->" + super().hello()
+
+# D->B->C->A
+print(D().hello())
+# ['D', 'B', 'C', 'A', 'object']
+print([k.__name__ for k in D.__mro__])
+```
+Java allows only **one** parent class (`class D extends B, C` is a compile error), which avoids the diamond problem. For many abilities use `implements I1, I2`.
 
 Reading the output: `D().hello()` runs `D.hello`, whose `super()` goes to the next class in the MRO (`B`), whose `super()` goes to `C` (not straight to `A`), and so on. Rule: `super()` means "the **next class in the MRO**", not "the parent".
 🎯 **Interview:** what is MRO? What is the diamond problem? How does Python solve it (C3 linearization)? Keep multiple inheritance to **mixins**.
@@ -1068,19 +986,18 @@ Writing `__init__`, `__repr__` and `__eq__` by hand for a simple data holder is 
 
 ```text
 PYTHON                                         | JAVA
------------------------------------------------+-----------------------------------------------------------------
+-----------------------------------------------+----------------------------------------------------------
 from dataclasses import dataclass              | record Point(int x, int y) { }
                                                |
-@dataclass                                     | public class Main {
-class Point:                                   |     public static void main(String[] args) {
-    x: int                                     |         Point p = new Point(1, 2);
-    y: int                                     |         // Point[x=1, y=2]
-                                               |         System.out.println(p);
-p = Point(1, 2)                                |         System.out.println(p.equals(new Point(1, 2)));   // true
-print(p)                     # Point(x=1, y=2) |     }
-print(p == Point(1, 2))      # True            | }
+@dataclass                                     | // in main():
+class Point:                                   | Point p = new Point(1, 2);
+    x: int                                     | // Point[x=1, y=2]
+    y: int                                     | System.out.println(p);
+                                               | System.out.println(p.equals(new Point(1, 2)));   // true
+p = Point(1, 2)                                |
+print(p)                     # Point(x=1, y=2) |
+print(p == Point(1, 2))      # True            |
 ```
-
 
 Note: `x: int` is a **type hint** (a label for readers and tools); Python does not enforce it.
 
@@ -1102,8 +1019,7 @@ Note: `x: int` is a **type hint** (a label for readers and tools); Python does n
 ---
 
 ## 13. Patterns to remember
-
-**Pattern 1: a standard class template**
+**Class template** (the shape of almost every class you will write):
 ```
 class Name:
     CONSTANT = ...                         # class attribute: constants only
@@ -1112,57 +1028,24 @@ class Name:
         self.items = []                    # lists/dicts created per object
     def __repr__(self):
         return f"Name(a={self.a!r}, ...)"
-    def action(self, ...):
-        ...
+    def action(self, ...): ...
 ```
-**Pattern 2: alternative constructor**
-```
-@classmethod
-def from_xxx(cls, data):
-    return cls(data["a"], data.get("b", default))
-```
-**Pattern 3: validated attribute**
-```
-@property
-def x(self): return self._x
-@x.setter
-def x(self, v):
-    if bad(v): raise ValueError("message")
-    self._x = v
-# in __init__:  self.x = x      (no underscore, so the setter runs)
-```
-**Pattern 4: required interface (swap parts)**
-```
-class Base(ABC):
-    @abstractmethod
-    def do(self, ...): ...
-class Impl(Base):
-    def do(self, ...): ...
-class Report:
-    def __init__(self, part: Base):        # composition: pass in the part
-        self.part = part
-```
-**Pattern 5: child class**
-```
-class Child(Parent):
-    def __init__(self, parent_arg, own_arg):
-        super().__init__(parent_arg)       # never forget this
-        self.own = own_arg
-```
-**Debug recipe:** `obj.__dict__` (what attributes does it have?), `type(obj)`, `isinstance(obj, Class)`, `Class.__mro__`, and `print(repr(obj))`.
+- **Alternative constructor:** `@classmethod def from_xxx(cls, data): return cls(data["a"], data.get("b", default))` (3.4).
+- **Validated attribute:** `@property` + `@x.setter`, and `self.x = x` (no underscore) in `__init__` (4.3).
+- **Required interface:** `Base(ABC)` with `@abstractmethod`, and pass the part into the other class (composition, 8 and 9).
+- **Child class:** `super().__init__(parent_arg)` first, **never forget it** (6.4).
+- **Debug recipe:** `obj.__dict__`, `type(obj)`, `isinstance(obj, Class)`, `Class.__mro__`, `print(repr(obj))`.
 
 ---
 
 ## 14. Use this when building (project guide)
+- **Pydantic / FastAPI:** request and response models are classes (`class Ticket(BaseModel): id: int; text: str`). Pydantic is a dataclass plus validation (Topic 09).
+- **scikit-learn:** every model has `.fit()` and `.predict()` (duck typing). **PyTorch:** `class Net(nn.Module)` with `__init__` (layers, `super().__init__()`) and `forward`; `model(x)` calls `__call__`.
+- **LangChain and similar:** retrievers, loaders and splitters share one method, so you swap them (polymorphism).
+- **Bigger projects:** small classes (reader, cleaner, searcher) built with composition and an ABC or Protocol, so **every part can be tested and replaced**.
+- **Shared state:** a list or dict in the class body is shared by every object and every request (a real FastAPI bug). Put per-object data in `__init__`.
 
-- **Pydantic / FastAPI:** request and response models are classes (`class Ticket(BaseModel): id: int; text: str`). Pydantic is a dataclass plus validation, so Topic 09 builds directly on this file.
-- **scikit-learn:** every model is a class with `.fit()` and `.predict()` (duck typing). Your own transformer is a class with those methods.
-- **PyTorch:** `class Net(nn.Module):` with `__init__` (create layers, call `super().__init__()`) and `forward` (use them). `model(x)` calls `__call__`, which calls `forward`.
-- **LangChain and similar frameworks:** retrievers, loaders and splitters are classes with a common method (`invoke`, `split_text`). You swap them because of polymorphism.
-- **Bigger projects later:** split the work into small classes (reader, cleaner, searcher) built with composition and an ABC or Protocol (section 9), so **every part can be tested and replaced**.
-- **State and shared data:** a class attribute that is a list or dict is shared by every object and every request (a real FastAPI bug). Put per-object data in `__init__`.
-
-**Checklist for any class:** Every method starts with `self`? Every attribute is `self.name`? Lists and dicts created in `__init__`, not in the class body? A useful `__repr__`? Called `super().__init__(...)` in a child? Used composition instead of inheritance unless "is a" is true? Used `@property` instead of `get_x`/`set_x`?
+**Checklist:** every method starts with `self`? every attribute is `self.name`? lists/dicts created in `__init__`? a useful `__repr__`? `super().__init__(...)` in a child? composition unless "is a" is true? `@property` instead of `get_x`/`set_x`?
 
 ---
 

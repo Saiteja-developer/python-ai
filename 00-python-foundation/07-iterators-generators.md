@@ -1,56 +1,42 @@
 # 07 — Iterators and Generators
 
-> Phase 0 · Python foundation. A huge amount of data does not fit in a list in memory, and an LLM sends its answer **piece by piece** (streaming). Both use **iterators and generators**. This file also explains what a `for` loop really does, which makes every later topic (files, Pandas, FastAPI streaming) easier.
-> Running example: **small numbers, fruits and short messages**.
-> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where people get stuck, with the reason explained.
-> Each section follows: Definition → Important points → Syntax → Examples (output in comments). All code in this file was run (Python 3.13); `itertools.batched` needs Python 3.12 or newer, and you have 3.15.
-> The assignment with full answers is at the very end.
+> Phase 0 · Python foundation. Big data does not fit in a list, and an LLM sends its answer **piece by piece** (streaming). Both use **iterators and generators**. This file also explains what a `for` loop really does (it helps with files, Pandas and FastAPI later).
+> Running example: **small numbers, fruits and short messages**. Each section: Definition → Important points → Syntax → Examples (output in comments). `itertools.batched` needs Python 3.12+.
+> `🎯 Interview:` = remember for interviews. `⚠️ Common confusion:` = where people get stuck. The assignment with answers is at the end.
 
-Java word map (you know Java): `Iterable<T>` with `iterator()` is `__iter__`. `Iterator<T>` with `hasNext()` / `next()` is `__next__`, which raises `StopIteration` instead of returning `false` from `hasNext()`. The enhanced `for (x : list)` is `for x in list`. A generator is like a lazy `Stream<T>` that you write as an ordinary function.
+**Java word map:** `Iterable<T>` with `iterator()` is `__iter__`. `Iterator<T>` with `hasNext()` / `next()` is `__next__`, which raises `StopIteration` instead of returning `false`. `for (x : list)` is `for x in list`. A generator is like a lazy `Stream<T>` written as an ordinary function.
 
 ---
 
 ## 1. Iterable and iterator
 
-### 1.1 Definition
+### 1.1 Definition and syntax
 | Term | Meaning |
 |---|---|
-| **Iterable** | Anything you can loop over with `for`. It has the method `__iter__`. Examples: list, tuple, str, dict, set, file, `range`. |
-| **Iterator** | An object that hands out items one at a time, remembers its position, and can be used only once. It has `__next__` (and `__iter__` that returns itself). |
-
-`iter(iterable)` gives you an iterator. `next(iterator)` gives the next item. When nothing is left, Python raises `StopIteration`.
-
-### 1.2 Syntax
+| **Iterable** | Anything you can loop over with `for`. It has `__iter__`. Examples: list, tuple, str, dict, set, file, `range`. |
+| **Iterator** | An object that hands out items one at a time, remembers its position, and can be used only once. It has `__next__` (and `__iter__` returning itself). |
 ```
 it = iter(iterable)          # get an iterator
 next(it)                     # next item (raises StopIteration when finished)
 next(it, default)            # next item, or `default` instead of the error
 ```
-
-### 1.3 Example
 ```python
 nums = [10, 20, 30]
 it = iter(nums)
 type(it)          # <class 'list_iterator'>
-next(it)          # 10
+next(it)          # 10      then 20, then 30
 next(it)          # 20
 next(it)          # 30
 next(it)          # StopIteration        nothing left
-
 next(iter([]), "empty")     # 'empty'    the default avoids the error
-it = iter(nums)
-next(it, "done")            # 10
 ```
 
 ---
 
 ## 2. What a `for` loop really does
-
-### 2.1 Definition
-`for x in items:` means: get an iterator with `iter(items)`, then call `next` again and again until `StopIteration`, and stop quietly.
+`for x in items:` means: get `iter(items)`, call `next` again and again until `StopIteration`, and stop quietly.
 ```python
 items = ["a", "b", "c"]
-
 for x in items:                  # the normal way
     print(x, end=" ")            # a b c
 
@@ -62,39 +48,34 @@ while True:
         break
     print(x, end=" ")            # a b c
 ```
-### 2.2 Important points
-- **Every `for`, comprehension, `list(...)`, `sum(...)`, `max(...)`, `in` and unpacking uses this same protocol.**
-- **`StopIteration` is not an error you see in a `for` loop.** It is the **signal** that the loop is finished.
-- Java comparison: it is the same as `while (it.hasNext()) { x = it.next(); ... }`, except Python signals the end with an exception.
+**Important points**
+- **Every `for`, comprehension, `list(...)`, `sum(...)`, `max(...)`, `in` and unpacking uses this protocol.**
+- **`StopIteration` is not an error in a `for` loop.** It is the **signal** that the loop is finished. (Java: `while (it.hasNext())`; Python signals the end with an exception.)
+
 🎯 **Interview:** explain how a `for` loop works internally (`iter()`, `next()`, `StopIteration`).
 
 ---
 
 ## 3. The one-use rule: iterable vs iterator
-
-### 3.1 Definition and important points
-A list is an **iterable**: every `iter(lst)` creates a **fresh** iterator, so you can loop again and again. An **iterator** has **one position that only moves forward**, so after one pass it is used up.
+A list is an **iterable**: every `iter(lst)` makes a **fresh** iterator, so you can loop again. An **iterator** has **one position that only moves forward**, so after one pass it is used up.
 ```python
 lst = [1, 2, 3]
 list(lst), list(lst)             # ([1, 2, 3], [1, 2, 3])    loop many times
-
 it = iter([1, 2, 3])
 list(it), list(it)               # ([1, 2, 3], [])           second time: nothing left
 ```
-⚠️ **Common confusion: "why is my data gone?"** The second `list(it)` is empty because the first one already read every item. Nobody "deleted" anything: the position is at the end. To use the data again, keep the **list**, or create a new iterator.
+⚠️ **Common confusion: "why is my data gone?"** The first `list(it)` read every item; the position is at the end. Nobody deleted anything. To reuse the data, keep the **list**, or create a new iterator.
 
-### 3.2 How to tell them apart
+**How to tell them apart**
 ```python
 from collections.abc import Iterable, Iterator
 isinstance([1], Iterable)         # True     a list is iterable
-isinstance([1], Iterator)         # False    but a list is not an iterator
+isinstance([1], Iterator)         # False    but not an iterator
 isinstance(iter([1]), Iterator)   # True
-isinstance(5, Iterable)           # False    an int cannot be looped
-hasattr([1], "__iter__")          # True
 hasattr([1], "__next__")          # False    only iterators have __next__
 iter(it) is it                    # True     iter() on an iterator returns itself
 ```
-⚠️ **Common confusion: `range` is iterable but NOT an iterator.**
+⚠️ **`range` is iterable but NOT an iterator.**
 ```python
 r = range(3)
 next(r)               # TypeError: 'range' object is not an iterator
@@ -105,27 +86,21 @@ list(r), list(r)      # ([0, 1, 2], [0, 1, 2])    a range can be looped many tim
 ---
 
 ## 4. Built-in things that are lazy
-`map`, `filter`, `zip`, `enumerate`, `reversed` and open files give items **on demand** (they are iterators), so you can read them **once**. This is why `list(map(...))` is needed (Topic 03).
+`map`, `filter`, `zip`, `enumerate`, `reversed` and open files give items **on demand** (they are iterators), so you can read them **once**. That is why `list(map(...))` is needed (Topic 03).
 ```python
 type(map(str, [1])).__name__         # 'map'
 type(zip([1], [2])).__name__         # 'zip'
-type(enumerate([1])).__name__        # 'enumerate'
 type(reversed([1])).__name__         # 'list_reverseiterator'
-type(filter(None, [1])).__name__     # 'filter'
-```
-What different iterables give you when looped:
-```python
 d = {"a": 1, "b": 2}
-next(iter(d))              # 'a'                  a dict gives its KEYS
-list(d.items())            # [('a', 1), ('b', 2)]
+next(iter(d))              # 'a'        a dict gives its KEYS
 s = iter("hi")
-next(s), next(s)           # ('h', 'i')           a string gives characters
+next(s), next(s)           # ('h', 'i') a string gives characters
 ```
 
 ---
 
 ## 5. What consumes an iterator
-Anything that reads items **moves the position forward**. Remember these five:
+Anything that reads items **moves the position forward**.
 ```python
 it = iter([1, 2, 3])
 sum(it), sum(it)             # (6, 0)       the second sum has nothing left
@@ -135,25 +110,20 @@ next(it)                     # 1
 list(it)                     # [2, 3, 4]    continues from where it stopped
 
 it = iter([1, 2, 3])
-2 in it                      # True         `in` reads items until it finds 2
+2 in it                      # True         `in` reads until it finds 2
 list(it)                     # [3]          2 and everything before it are gone
 
 a, b = iter([1, 2])          # unpacking also consumes the iterator
-a, b                         # (1, 2)
-```
-Changing a dict while looping over it fails:
-```python
+
 d = {"a": 1}
 for k in d:
     d["b"] = 2               # RuntimeError: dictionary changed size during iteration
 ```
-Rule: **never change the size of a collection while looping over it.** Loop over a copy (`list(d)`) or build a new one.
+Rule: **never change the size of a collection while looping over it.** Loop over a copy (`list(d)`).
 
 ---
 
 ## 6. Your own iterator and iterable classes (uses Topic 06)
-
-### 6.1 Syntax
 ```
 class Name:
     def __iter__(self):
@@ -163,79 +133,63 @@ class Name:
             raise StopIteration
         ...return the next item...
 ```
-### 6.2 Example: an iterator class (one use)
 ```python
-class Countdown:
+class Countdown:                        # an ITERATOR class (one use)
     def __init__(self, start):
         self.current = start
-
     def __iter__(self):
         return self
-
     def __next__(self):
         if self.current <= 0:
-            raise StopIteration       # tells the for loop: "no more"
+            raise StopIteration         # tells the for loop: "no more"
         value = self.current
         self.current -= 1
         return value
 
 for n in Countdown(3):
-    print(n, end=" ")                 # 3 2 1
-
+    print(n, end=" ")                   # 3 2 1
 c = Countdown(3)
-list(c), list(c)                      # ([3, 2, 1], [])    iterator: one use
-```
-### 6.3 Example: an iterable class (reusable)
-Let `__iter__` return a **fresh** iterator each time (Java: `Iterable.iterator()`).
-```python
-class Basket:
+list(c), list(c)                        # ([3, 2, 1], [])    iterator: one use
+
+class Basket:                           # an ITERABLE class (reusable)
     def __init__(self, items):
         self.items = items
-
     def __iter__(self):
-        return iter(self.items)        # a new iterator every time
+        return iter(self.items)         # a NEW iterator every time (Java: Iterable.iterator())
 
 b = Basket(["apple", "mango"])
-list(b), list(b)                       # (['apple', 'mango'], ['apple', 'mango'])    loopable many times
+list(b), list(b)                        # (['apple', 'mango'], ['apple', 'mango'])
 ```
-**Rule:** an **iterator class** has `__iter__` (returns `self`) and `__next__` (one use). An **iterable class** has only `__iter__`, returning a new iterator (reusable). Writing these by hand is rare, because generators (section 8) do the same in a few lines.
+**Rule:** an **iterator class** has `__iter__` (returns `self`) and `__next__` (one use). An **iterable class** has only `__iter__`, returning a new iterator (reusable). Writing these by hand is rare: generators (section 8) do it in a few lines.
 
 ---
 
 ## 7. Lazy vs eager, and memory
-
-### 7.1 Definition
-- **Eager:** make everything now and keep it in memory (a list).
-- **Lazy:** make each item only when asked (an iterator or generator), so memory stays small.
+- **Eager:** make everything now and keep it in memory (a list). **Lazy:** make each item only when asked (iterator or generator), so memory stays small.
 ```python
 import sys
 sys.getsizeof(range(10**9))             # 48      a range of a billion numbers is tiny
 sys.getsizeof(list(range(1000)))        # 8056    a list of only 1,000 numbers is already 8 KB
 ```
-(The exact bytes depend on your Python version and computer; the idea matters.) A list of 10**9 numbers would need many gigabytes.
-**Later in AI work:** `[convert(x) for x in huge_data]` builds everything in memory first. A lazy loop converts and saves a few at a time.
+(Exact bytes depend on your Python and computer; the idea matters.) **In AI work:** `[convert(x) for x in huge_data]` builds everything in memory; a lazy loop converts and saves a few at a time.
+
 🎯 **Interview:** lazy vs eager evaluation, and why generators save memory.
 
 ---
 
 ## 8. Generator functions: `yield`
 
-### 8.1 Definition
-A **generator function** is a function that uses `yield` instead of `return`. Calling it does **not** run the body. It gives you a **generator object** (an iterator). Each `next()` runs the body until the next `yield`, hands out that value, and **pauses**, remembering all its local variables.
-
-### 8.2 Syntax
+### 8.1 Definition and syntax
+A **generator function** uses `yield` instead of `return`. Calling it does **not** run the body: it gives a **generator object** (an iterator). Each `next()` runs the body to the next `yield`, hands out that value, and **pauses**, remembering its local variables.
 ```
 def name(parameters):
     ...
     yield value          # hand out a value and pause here
     ...
-
 gen = name(args)         # nothing runs yet
 next(gen)                # runs until the first yield
 for x in gen: ...        # runs it step by step
 ```
-
-### 8.3 Example
 ```python
 def count_up(limit):
     n = 1
@@ -245,18 +199,13 @@ def count_up(limit):
 
 g = count_up(3)
 type(g)                      # <class 'generator'>
-next(g)                      # 1
-next(g)                      # 2
-next(g)                      # 3
+next(g), next(g), next(g)    # (1, 2, 3)
 next(g)                      # StopIteration       the function body finished
-
 list(count_up(3))            # [1, 2, 3]
-for x in count_up(3):
-    print(x, end=" ")        # 1 2 3
 ```
-Compare with Section 6.2: the same Countdown/CountUp job took a whole class there, and here it is a function with `yield`. Python writes `__iter__`, `__next__` and `StopIteration` for you.
+Compare with section 6: that job took a whole class; here it is a function with `yield`. Python writes `__iter__`, `__next__` and `StopIteration` for you.
 
-### 8.4 See the pause: a trace
+### 8.2 See the pause: a trace
 ```python
 def demo():
     print("start")
@@ -271,10 +220,9 @@ next(g)             # prints: start        and returns 1
 next(g)             # prints: middle       and returns 2
 next(g)             # prints: end          then raises StopIteration
 ```
-Output in order: `created`, `start`, `1`, `middle`, `2`, `end`, `StopIteration`.
-⚠️ **Common confusion:** calling `demo()` does not print "start". Nothing runs until the first `next()` (or the first loop step).
+⚠️ **Common confusion:** calling `demo()` does not print "start". Nothing runs until the first `next()` (or loop step).
 
-### 8.5 A real generator: clean lines lazily
+### 8.3 A real generator: clean lines lazily
 ```python
 def clean_lines(lines):
     for line in lines:
@@ -285,42 +233,31 @@ def clean_lines(lines):
 list(clean_lines(["  Hello   World ", "", "   ", "BYE"]))     # ['hello world', 'bye']
 ```
 
-### 8.6 `return` vs `yield`: how they differ
+### 8.4 `return` vs `yield`
 | Function with `return` | Generator function with `yield` |
 |---|---|
 | It runs completely, builds the whole result, and gives it back in one go. | It gives back one item at a time, pausing after each, so the whole result never has to exist at once. |
-| The result (for example a list) takes memory for all items. | Only one item (plus the local variables) is in memory at a time. |
-| You can loop over the result many times. | The generator is used up after one pass. |
+| The result (e.g. a list) takes memory for all items, and you can loop over it many times. | Only one item (plus local variables) is in memory, and the generator is used up after one pass. |
 ```python
-def squares_list(n):
-    return [i * i for i in range(n)]
-
 def squares_gen(n):
     for i in range(n):
         yield i * i
 
-squares_list(4)                # [0, 1, 4, 9]
-list(squares_gen(4))           # [0, 1, 4, 9]
-import sys
-sys.getsizeof(squares_list(100000))    # 800984     bytes (about 0.8 MB)
-sys.getsizeof(squares_gen(100000))     # 200        bytes, however large n is
+list(squares_gen(4))                      # [0, 1, 4, 9]
+sys.getsizeof([i * i for i in range(100000)])    # 800984   bytes (about 0.8 MB)
+sys.getsizeof(squares_gen(100000))               # 200      bytes, however large n is
 ```
 
-### 8.7 Generators are used once
+### 8.5 Used once, `return` and errors inside a generator
 ```python
 g = count_up(3)
 list(g), list(g)             # ([1, 2, 3], [])        the second list is empty
-```
-⚠️ **Common confusion:** just like iterators (section 3), a generator is used up after one pass. To loop again, **call the function again** (`count_up(3)`) to get a fresh generator.
 
-### 8.8 `return` and errors inside a generator
-```python
 def early(n):
     for i in range(n):
         if i == 2:
             return               # ends the generator (no value is handed out)
         yield i
-
 list(early(10))                  # [0, 1]
 
 def boom():
@@ -334,58 +271,47 @@ try:
 except ValueError as e:
     print("ValueError", e)       # ValueError bad row
 ```
-🎯 **Interview:** what does `yield` do? Difference between `return` and `yield`; why is a generator used once; what does a generator function return when you call it?
+⚠️ **Common confusion:** like any iterator, a generator is used up after one pass. To loop again, **call the function again** to get a fresh generator.
+
+🎯 **Interview:** what does `yield` do? `return` vs `yield`? Why is a generator used once? What does a generator function return when you call it?
 
 ---
 
 ## 9. Generator expressions
 
-### 9.1 Definition
-A generator expression is a list comprehension with **round brackets**. It makes a lazy generator instead of a list.
-
-### 9.2 Syntax
+### 9.1 Definition and syntax
+A generator expression is a list comprehension with **round brackets**: a lazy generator instead of a list.
 ```
 [expression for item in iterable]       # list: built now, in memory
 (expression for item in iterable)       # generator: made item by item, on demand
 sum(expression for item in iterable)    # inside a call, the extra brackets can be left out
 ```
-### 9.3 Examples
 ```python
 g = (x * x for x in range(5))
-g.__class__.__name__                    # 'generator'
 list(g)                                 # [0, 1, 4, 9, 16]
-
 sum(x * x for x in range(5))            # 30
 any(x > 3 for x in range(5))            # True     stops as soon as it finds one
 max(len(w) for w in ["a", "bbb", "cc"]) # 3
-```
-Memory:
-```python
-import sys
 sys.getsizeof([x for x in range(10**6)])      # 8448728   a list: about 8 MB
 sys.getsizeof((x for x in range(10**6)))      # 192       a generator: tiny
-```
-Reading a generator expression lazily:
-```python
+
 data = [1, 2, 3]
 g = (x * 2 for x in data)
 data.append(4)                          # changed AFTER the generator was made
-list(g)                                 # [2, 4, 6, 8]     the generator read the list only when used
+list(g)                                 # [2, 4, 6, 8]   the generator read the list only when used
 ```
-### 9.4 Important points
+
+### 9.2 Important points
 | List comprehension `[...]` | Generator expression `(...)` |
 |---|---|
-| It builds the whole list immediately, so you can index it, measure it with `len`, and loop it many times. | It produces items one at a time, so it uses almost no memory, but it can be read only once and has no `len`. |
-Use `[...]` when you need the list again. Use `(...)` when you only pass the items on once (to `sum`, `max`, `any`, `all`, `join`, or to a loop).
+| It builds the whole list immediately, so you can index it, use `len`, and loop it many times. | It produces items one at a time, so it uses almost no memory, but it can be read only once and has no `len`. |
+
+Use `[...]` when you need the list again. Use `(...)` when you only pass the items on once (`sum`, `max`, `any`, `all`, `join`, or a loop).
 
 ---
 
 ## 10. `yield from`
-
-### 10.1 Definition
-`yield from other` hands out every item from another iterable, one by one. It is shorter than writing a `for` loop with `yield`.
-
-### 10.2 Syntax and examples
+`yield from other` hands out every item from another iterable. It is shorter than a `for` loop with `yield`.
 ```
 yield from iterable
 ```
@@ -393,23 +319,21 @@ yield from iterable
 def chain_two(a, b):
     yield from a
     yield from b
-
 list(chain_two([1, 2], "ab"))           # [1, 2, 'a', 'b']
 
-def flatten(nested):                    # a recursive generator (Topic 03 recursion)
+def flatten(nested):                    # a recursive generator (Topic 03)
     for item in nested:
         if isinstance(item, list):
             yield from flatten(item)    # hand out everything the inner call gives
         else:
             yield item
-
 list(flatten([1, [2, [3, 4]], 5]))      # [1, 2, 3, 4, 5]
 ```
 
 ---
 
 ## 11. `send()` and `close()` (know they exist)
-A generator can also **receive** values. This is rare in everyday AI code (it matters for `async` later), so know the idea.
+A generator can also **receive** values. Rare in everyday AI code (it matters for `async` later).
 ```python
 def running_total():
     total = 0
@@ -421,36 +345,31 @@ g = running_total()
 next(g)                          # 0     "prime" the generator: run to the first yield
 g.send(5)                        # 5     x = 5, total = 5
 g.send(10)                       # 15
-g.close()                        # stop the generator for good
-g.send(1)                        # StopIteration     it is closed
+g.close()                        # stop the generator for good (then g.send(1) raises StopIteration)
 ```
 
 ---
 
 ## 12. Infinite generators and `islice`
-A generator can run forever, because it never builds the whole result. You take only what you need with `itertools.islice`.
+A generator can run forever, because it never builds the whole result. Take only what you need with `itertools.islice`.
 ```python
 from itertools import islice
 
 def ids(start=1):
     n = start
-    while True:               # never ends: that is fine, it is lazy
+    while True:               # never ends: fine, it is lazy
         yield n
         n += 1
 
 list(islice(ids(), 3))        # [1, 2, 3]
 list(islice(ids(100), 2))     # [100, 101]
 ```
-⚠️ Never call `list(ids())`: it would try to collect infinite items and freeze your computer. Always limit with `islice`, `break` or a condition.
+⚠️ Never call `list(ids())`: it collects infinite items and freezes your computer. Limit with `islice`, `break` or a condition.
 
 ---
 
 ## 13. Generator pipelines (chain lazy steps)
-
-### 13.1 Definition
 Connect generators like pipes: each step takes the previous one as input. Items flow through **one at a time**, so the whole data never sits in memory.
-
-### 13.2 See the order (a trace)
 ```python
 def src():
     for i in range(3):
@@ -464,130 +383,68 @@ def double(it):
 
 for v in double(src()):
     print("got", v)
-# make 0
-# double 0
-# got 0
-# make 1
-# double 1
-# got 2
-# make 2
-# double 2
-# got 4
+# make 0 / double 0 / got 0 / make 1 / double 1 / got 2 / make 2 / double 2 / got 4
 ```
-Each item travels through **every** step before the next item starts. A list pipeline would first make all items, then double all, then print all.
+Each item travels through **every** step before the next item starts. A list pipeline would make all items, then double all, then print all.
 
-### 13.3 Pattern: text pipeline
-```
-raw lines → clean_lines → classify_lines → batches → use
-```
-Each arrow is a generator. A full version is in the assignment (section 19, Task 5).
+**Pattern:** `raw lines → clean_lines → classify_lines → batches → use`. Each arrow is a generator (full version: assignment Task 5).
 
 ---
 
 ## 14. `itertools`: ready-made lazy tools
-
-### 14.1 Definition
-`itertools` is a standard-library module of fast, lazy building blocks for iterators. All of them return iterators, so wrap with `list(...)` to see the result.
-
-### 14.2 Syntax and examples
-**Taking and slicing**
+A standard-library module of fast, lazy building blocks. All return iterators, so wrap with `list(...)` to see them.
 ```
-islice(iterable, stop)    islice(iterable, start, stop, step)
+islice(it, stop) / islice(it, start, stop, step)      count(start, step)   cycle(it)   repeat(value, times)
+chain(a, b, ...)   chain.from_iterable(list_of_iterables)   zip_longest(a, b, fillvalue=...)
+accumulate(it, func)   product(a, b, repeat=n)   combinations(it, r)   permutations(it, r)
+takewhile(pred, it)   dropwhile(pred, it)   compress(data, selectors)   starmap(func, it)   pairwise(it)
+batched(it, n)   groupby(it, key=None)   tee(it)
 ```
 ```python
 from itertools import *
-list(islice(range(10), 3))            # [0, 1, 2]
-list(islice(range(10), 2, 5))         # [2, 3, 4]
-list(islice(range(10), 0, 10, 4))     # [0, 4, 8]
-```
-**Endless counters**
-```
-count(start, step)    cycle(iterable)    repeat(value, times)
-```
-```python
-list(islice(count(5), 3))             # [5, 6, 7]
-list(islice(count(0, 10), 3))         # [0, 10, 20]
+from operator import mul
+list(islice(range(10), 2, 5))         # [2, 3, 4]            list(islice(range(10), 0, 10, 4)) -> [0, 4, 8]
+list(islice(count(0, 10), 3))         # [0, 10, 20]          endless counter, limited by islice
 list(islice(cycle("ab"), 5))          # ['a', 'b', 'a', 'b', 'a']
 list(repeat("x", 3))                  # ['x', 'x', 'x']
-```
-**Joining**
-```
-chain(a, b, ...)    chain.from_iterable(list_of_iterables)    zip_longest(a, b, fillvalue=...)
-```
-```python
 list(chain([1, 2], [3], "ab"))                  # [1, 2, 3, 'a', 'b']
 list(chain.from_iterable([[1, 2], [3, 4]]))     # [1, 2, 3, 4]      flatten one level
 list(zip_longest([1, 2, 3], ["a"], fillvalue="-"))   # [(1, 'a'), (2, '-'), (3, '-')]
-```
-**Running results and combinations**
-```
-accumulate(iterable, func)    product(a, b, repeat=n)    combinations(iterable, r)    permutations(iterable, r)
-```
-```python
-from operator import mul
 list(accumulate([1, 2, 3, 4]))               # [1, 3, 6, 10]     running sum
-list(accumulate([1, 2, 3, 4], max))          # [1, 2, 3, 4]      running max
 list(accumulate([1, 2, 3, 4], mul))          # [1, 2, 6, 24]     running product
 list(product([1, 2], "ab"))                  # [(1, 'a'), (1, 'b'), (2, 'a'), (2, 'b')]
 list(product([0, 1], repeat=2))              # [(0, 0), (0, 1), (1, 0), (1, 1)]
 list(combinations([1, 2, 3], 2))             # [(1, 2), (1, 3), (2, 3)]
 list(permutations([1, 2, 3], 2))             # [(1, 2), (1, 3), (2, 1), (2, 3), (3, 1), (3, 2)]
-```
-(`product` is handy for hyper-parameter grids in ML: every combination of learning rate and batch size.)
-
-**Conditions**
-```
-takewhile(predicate, iterable)    dropwhile(predicate, iterable)    compress(data, selectors)    starmap(func, iterable)    pairwise(iterable)
-```
-```python
 list(takewhile(lambda x: x < 3, [1, 2, 3, 1]))   # [1, 2]      keep while true, stop at the first false
 list(dropwhile(lambda x: x < 3, [1, 2, 3, 1]))   # [3, 1]      skip while true, then keep everything
 list(compress("abcd", [1, 0, 1, 0]))             # ['a', 'c']  keep where the selector is true
-list(starmap(pow, [(2, 3), (3, 2)]))             # [8, 9]      pow(2,3), pow(3,2)
+list(starmap(pow, [(2, 3), (3, 2)]))             # [8, 9]
 list(pairwise([1, 2, 3, 4]))                     # [(1, 2), (2, 3), (3, 4)]   neighbours
+list(batched(range(7), 3))      # [(0, 1, 2), (3, 4, 5), (6,)]     Python 3.12+; the last batch can be smaller
+a, b = tee([1, 2, 3])           # two independent iterators over the same data (an iterator is read once)
+list(a), list(b)                # ([1, 2, 3], [1, 2, 3])
 ```
-**Batching (Python 3.12+)**
-```
-batched(iterable, n)
-```
-```python
-list(batched(range(7), 3))      # [(0, 1, 2), (3, 4, 5), (6,)]     the last batch can be smaller
-```
-**Grouping**
-```
-groupby(iterable, key=None)       # groups only NEIGHBOURING equal items
-```
+(`product` is handy for ML hyper-parameter grids: every combination of learning rate and batch size.)
+
+**groupby**
 ```python
 for k, grp in groupby(sorted(["apple", "mango", "apple", "grape", "mango"])):
-    print(k, list(grp))
-# apple ['apple', 'apple']
-# grape ['grape']
-# mango ['mango', 'mango']
+    print(k, list(grp))                     # apple ['apple', 'apple'] / grape ['grape'] / mango ['mango', 'mango']
 
 words = ["apple", "avocado", "banana", "blueberry", "cherry"]
 for k, grp in groupby(words, key=lambda w: w[0]):       # group by first letter
-    print(k, list(grp))
-# a ['apple', 'avocado']
-# b ['banana', 'blueberry']
-# c ['cherry']
-
+    print(k, list(grp))                     # a ['apple', 'avocado'] / b [...] / c ['cherry']
 [(k, len(list(g))) for k, g in groupby("aabbb")]        # [('a', 2), ('b', 3)]     counting runs
 ```
-⚠️ **Common confusion:** **`groupby` groups only neighbours.** If the equal items are not next to each other, you get several groups for the same key. **Sort first** (as the first example does) or use `defaultdict(list)` (Topic 02).
-
-**Copying an iterator**
-```python
-a, b = tee([1, 2, 3])         # two independent iterators over the same data
-list(a), list(b)              # ([1, 2, 3], [1, 2, 3])
-```
-Why: an iterator can be read once, so `tee` makes two copies if you need to read twice (but if you can, keep a list).
+⚠️ **Common confusion: `groupby` groups only neighbours.** If equal items are not next to each other, you get several groups for one key. **Sort first** or use `defaultdict(list)` (Topic 02).
 
 ---
 
 ## 15. Streaming patterns for bigger projects
 
 ### 15.1 Reading a big file line by line
-An open file is an iterator over its lines, so it never loads the whole file. (`with open(...)` closes the file automatically; files are explained fully in Topic 08.)
+An open file is an iterator over its lines, so it never loads the whole file. (`with open(...)` closes it automatically; Topic 08.)
 ```python
 def read_clean(path):
     with open(path, encoding="utf-8") as f:
@@ -602,7 +459,7 @@ list(read_clean("log.txt"))                  # ['line one', 'line two', 'line th
 A 10 GB log file works the same way as a 10-line one.
 
 ### 15.2 Batching (sending items in groups)
-APIs and models take a limited number of items per call. Send them in **batches**.
+APIs and models take a limited number of items per call. Send **batches**.
 ```python
 from itertools import batched
 
@@ -614,16 +471,10 @@ total = 0
 for n, batch in enumerate(batched(items, 3), start=1):
     results = process_batch(batch)
     total += len(results)
-    print("batch", n, "size", len(batch), results[0])
-print(total)
-# batch 1 size 3 5
-# batch 2 size 3 5
-# batch 3 size 1 5
-# 7
-```
-Your own batching generator (works on any Python version and shows how `batched` works inside):
-```python
-def batches(iterable, size):
+    print("batch", n, "size", len(batch), results[0])    # batch 1 size 3 5 / batch 2 size 3 5 / batch 3 size 1 5
+print(total)                                              # 7
+
+def batches(iterable, size):                 # your own version (any Python version)
     batch = []
     for item in iterable:
         batch.append(item)
@@ -635,8 +486,9 @@ def batches(iterable, size):
 
 list(batches(range(7), 3))                   # [[0, 1, 2], [3, 4, 5], [6]]
 ```
+
 ### 15.3 Streaming an LLM answer
-LLM APIs return the answer in small pieces so the user sees text appear immediately. Your code receives a **generator** and loops over it.
+LLM APIs return the answer in small pieces so the user sees text immediately. Your code receives a **generator** and loops over it.
 ```python
 def fake_llm_stream(answer):                 # stands in for the real API
     for word in answer.split():
@@ -644,12 +496,9 @@ def fake_llm_stream(answer):                 # stands in for the real API
 
 for token in fake_llm_stream("Hello how are you"):
     print(token, end="")                     # Hello how are you
-print()
-
-full = "".join(fake_llm_stream("Hello how are you"))
-full                                         # 'Hello how are you '
+"".join(fake_llm_stream("Hello how are you"))   # 'Hello how are you '
 ```
-A real LLM API streams the same way: you loop over a generator of small pieces. FastAPI streams the same way: a route returns `StreamingResponse(your_generator())` (you will do this in the FastAPI phase).
+FastAPI streams the same way: a route returns `StreamingResponse(your_generator())` (FastAPI phase).
 
 ---
 
@@ -659,29 +508,19 @@ g = (x for x in range(3))
 len(g)               # TypeError: object of type 'generator' has no len()
 g[0]                 # TypeError: 'generator' object is not subscriptable
 ```
-- A generator has **no length and no index**. Convert with `list(g)` only if the result is small.
-- `list(gen)` **defeats the laziness** (everything is in memory). Loop directly instead.
-- A generator is used **once** (sections 3 and 8.7). Keep the **function**, and call it again for a fresh one.
-- Because generators are lazy, **errors appear late**, when the item is actually produced (section 8.8).
-- Generators need the data to stay valid until you read them (if the source list changes meanwhile, you see the changes, section 9.3).
-- A generator that holds an open file stays open until it finishes. Use `with` inside it (section 15.1).
+- A generator has **no length and no index**. `list(g)` only if the result is small; it **defeats laziness**.
+- A generator is used **once**: keep the **function** and call it again for a fresh one.
+- **Errors appear late**, when the item is produced (8.5). If the source list changes meanwhile, you see the changes (9.1).
+- A generator holding an open file stays open until it finishes: use `with` inside it (15.1).
 
 ---
 
 ## 17. Patterns to remember
-
-| Pattern | Template | Used for |
-|---|---|---|
-| **Lazy filter** | `def f(items): for x in items: if ok(x): yield x` | Dropping empty or bad rows. |
-| **Lazy transform** | `def f(items): for x in items: yield change(x)` | Cleaning each text. |
-| **Pipeline** | `use(step3(step2(step1(source))))` | Read → clean → sort into groups → batch. |
-| **Batcher** | `batch=[]; for x: batch.append(x); if len(batch)==n: yield batch; batch=[]` then yield the leftover | API calls, database inserts. |
-| **Generator expression into a function** | `sum(x for x in items)` / `"".join(...)` / `any(...)` | One pass, no list. |
-| **Take the first n** | `list(islice(gen, n))` | Previews, infinite generators. |
-| **Stream** | `for piece in stream: handle(piece)` | LLM output, big files, API pages. |
-| **Reuse** | keep the function (or the list), not the used-up generator | Avoiding the "empty second time" bug. |
-
-**Structure to remember (a generator function):**
+- **Lazy filter:** `for x in items: if ok(x): yield x`. **Lazy transform:** `for x in items: yield change(x)`.
+- **Pipeline:** `use(step3(step2(step1(source))))`. **Take the first n:** `list(islice(gen, n))`.
+- **Batcher:** collect into a list, `yield` when full, start a **new** list, then yield the leftover.
+- **Generator expression into a function:** `sum(...)`, `"".join(...)`, `any(...)`: one pass, no list.
+- **Stream:** `for piece in stream: handle(piece)`. **Reuse:** keep the function (or list), not a used-up generator.
 ```
 def step(source):
     for item in source:          # read from the previous step
@@ -692,45 +531,34 @@ def step(source):
 ---
 
 ## 18. Use this when building (project guide)
+- **Text-cleaning job:** read lazily (15.1), clean and sort with generators, batch before sending on (15.2). **Memory stays small even for a huge file.**
+- **Embeddings later:** `for batch in batched(items, 100): save(process(batch))`. Never all items in one call. **Chat UI:** stream the LLM answer as it arrives (15.3).
+- **Pandas:** `pd.read_csv(path, chunksize=10_000)` returns an **iterator** of DataFrames. **PyTorch:** a `DataLoader` is an iterable of batches. **FastAPI:** streaming responses take a generator.
+- **Debug:** if a loop or `list(...)` suddenly gives nothing, you are reading a **used-up iterator or generator**. Print `type(x)`.
 
-- **Text-cleaning job:** read the file lazily (section 15.1), clean and sort with generators, and batch the items before sending them on (section 15.2). **Memory stays small even for a very large file.**
-- **Batch job (later, embeddings):** `for batch in batched(items, 100): results = process(batch); save(results)`. Never process all items in one call.
-- **Chat UI:** stream the LLM answer to the user as it arrives (section 15.3) so the user sees text immediately.
-- **Pandas later:** `pd.read_csv(path, chunksize=10_000)` returns an **iterator** of DataFrames. You loop over it exactly like a generator.
-- **PyTorch later:** a `DataLoader` is an iterable that gives batches, and you write `for batch in loader:`.
-- **FastAPI:** streaming responses take a generator.
-- **Debug recipe:** if a loop or `list(...)` suddenly gives nothing, check whether you are reading a **used-up iterator or generator**. Print `type(x)` to see whether it is a list or a `generator`.
-
-**Checklist:** do I need all items at once (list) or one at a time (generator)? Am I reading a generator twice? Did I call `list()` on something huge or infinite? Am I changing a collection while looping over it? Is the batch list **new** after each `yield`?
+**Checklist:** need all items at once (list) or one at a time (generator)? Reading a generator twice? `list()` on something huge or infinite? Changing a collection while looping? Is the batch list **new** after each `yield`?
 
 ---
 
 ## 🧠 Quick Revision
-
-- **Iterable** = can be looped (`__iter__`). **Iterator** = gives items one at a time, remembers its position, **one use** (`__next__`). `iter()` makes an iterator, `next()` reads one, `StopIteration` means the end (a `for` loop catches it quietly).
-- `for x in items` = `iter(items)` plus repeated `next`. `next(it, default)` avoids the error.
-- Lists, strings, dicts, files and `range` are iterables. `range` is not an iterator. `map`, `filter`, `zip`, `enumerate`, `reversed` and files are lazy iterators.
-- `sum`, `list`, `in`, unpacking and `next` **consume** an iterator. **A second pass gives nothing.** Never change a dict or list's size while looping over it.
+- **Iterable** = can be looped (`__iter__`). **Iterator** = one item at a time, remembers position, **one use** (`__next__`). `iter()`, `next()`, `StopIteration` = the end (a `for` loop catches it quietly). `next(it, default)` avoids the error.
+- Lists, strings, dicts, files and `range` are iterables; `range` is not an iterator. `map`, `filter`, `zip`, `enumerate`, `reversed` and files are lazy iterators.
+- `sum`, `list`, `in`, unpacking and `next` **consume** an iterator: **a second pass gives nothing.** Never change a collection's size while looping.
 - Iterator class: `__iter__` returns `self` + `__next__`. Iterable class: `__iter__` returns a fresh iterator.
-- Lazy keeps memory small; eager (a list) keeps everything. A generator object is tiny, however many items it will make.
-- A function with `yield` is a **generator function**. Calling it runs nothing; each `next()` runs to the next `yield` and pauses with its variables kept. `return` ends it. It is used **once**.
-- `(x for x in items)` is a generator expression (no `len`, no index, one use); `[x for x in items]` is a list. Pass generator expressions straight to `sum`, `any`, `max`, `join`.
-- `yield from other` hands out all of `other`. `send()` and `close()` exist but are rare.
-- Infinite generators are fine; limit them with `islice` or `break`.
-- Pipelines of generators pass **one item at a time through every step**.
+- A function with `yield` is a **generator function**: calling it runs nothing; each `next()` runs to the next `yield` and pauses. `return` ends it. **Used once.**
+- `(x for x in items)` = generator expression (no `len`, no index, one use); `[x for x in items]` = list. `yield from` hands out all of another iterable. `send()` / `close()` are rare.
+- Infinite generators are fine; limit with `islice` or `break`. Pipelines pass **one item at a time through every step**.
 - `itertools`: `islice`, `count`, `cycle`, `repeat`, `chain`, `zip_longest`, `accumulate`, `product`, `combinations`, `permutations`, `takewhile`, `dropwhile`, `compress`, `starmap`, `pairwise`, `batched` (3.12+), `groupby` (sort first), `tee`.
-- Real uses: read big files line by line, process in batches, stream LLM output, Pandas `chunksize`, PyTorch `DataLoader`.
-- **Generator pitfalls:** no `len` or index, used once, errors appear late, `list(gen)` defeats laziness.
+- Real uses: big files line by line, batches, LLM streaming, Pandas `chunksize`, PyTorch `DataLoader`. **Pitfalls:** no `len`/index, used once, errors appear late, `list(gen)` defeats laziness.
 
 ---
 
-## 19. Assignment (try it first, then check the answers below)
+## 19. Assignment (try it first, then check the answers)
+Create `07-assignment.ipynb`.
 
-Create `07-assignment.ipynb`. Run each task, and compare with the answers.
+**Task 1: iterator class.** Class `CountUp(limit)` giving `1, 2, ..., limit` (`__iter__` and `__next__`). Test with a `for` loop, `list(CountUp(3))`, `list(CountUp(0))`, and `list(...)` **twice** on the same object.
 
-**Task 1: iterator class.** Write class `CountUp(limit)` that gives `1, 2, ..., limit`, as an iterator (`__iter__` and `__next__`). Test it with a `for` loop, with `list(CountUp(3))`, with `list(CountUp(0))`, and by calling `list(...)` **twice** on the same object.
-
-**Task 2: generator function.** Write a generator `evens(limit)` that gives the even numbers from 0 up to and including `limit`. Test `list(evens(10))`. Then take only the first 3 from `evens(10**12)` (without building the whole thing).
+**Task 2: generator function.** `evens(limit)` gives even numbers from 0 up to and including `limit`. Test `list(evens(10))`, then take only the first 3 from `evens(10**12)`.
 
 **Task 3: predict (no running first).**
 ```python
@@ -739,40 +567,14 @@ print(next(g))
 print(sum(g))
 print(list(g))
 ```
-**Task 4: predict the order of the output.**
+**Task 4: predict the output order** of the `src` / `double` pipeline from section 13.
+
+**Task 5: message stream pipeline.** Use `clean_text` and `classify` from Topic 05 (the fruit/color version). Write three generators and connect them: `clean_lines(lines)` (skip empty), `classify_lines(lines)` (yield `(group, text)`), `batches(iterable, size)` (your own, not `itertools`). Run on the data below with batch size 3, print `f"batch {number}: {len(batch)} messages"`, then each message as `f"  {group:<6} | {text}"`, and count groups with a `Counter`.
 ```python
-def src():
-    for i in range(3):
-        print("make", i)
-        yield i
-
-def double(it):
-    for x in it:
-        print("double", x)
-        yield x * 2
-
-for v in double(src()):
-    print("got", v)
+raw_lines = ["  I like APPLE pie!!  ", "", "The sky is BLUE   ", "   ",
+             "Red and green apple???", "Mango juice is sweet", "blue bird", "Hello there"]
 ```
-**Task 5: message stream pipeline (the mini project).** Use `clean_text` and `classify` from Topic 05 (copy them in; the fruit/color version). Write three generators and connect them:
-1. `clean_lines(lines)`: yields the cleaned text of each line, **skipping empty ones**.
-2. `classify_lines(lines)`: yields `(group, text)`.
-3. `batches(iterable, size)`: yields lists of up to `size` items (your own version, not `itertools`).
-
-Run it on this data with batch size 3, print each batch with `f"batch {number}: {len(batch)} messages"`, then each message as `f"  {group:<6} | {text}"`, and count groups with a `Counter`.
-```python
-raw_lines = [
-    "  I like APPLE pie!!  ",
-    "",
-    "The sky is BLUE   ",
-    "   ",
-    "Red and green apple???",
-    "Mango juice is sweet",
-    "blue bird",
-    "Hello there",
-]
-```
-**Task 6: compare.** Check that `itertools.batched(range(7), 3)` gives the same groups as your `batches(range(7), 3)` (note: `batched` gives tuples).
+**Task 6: compare.** Check that `itertools.batched(range(7), 3)` gives the same groups as your `batches(range(7), 3)` (`batched` gives tuples).
 
 ---
 
@@ -784,10 +586,8 @@ class CountUp:
     def __init__(self, limit):
         self.limit = limit
         self.current = 0
-
     def __iter__(self):
         return self
-
     def __next__(self):
         if self.current >= self.limit:
             raise StopIteration
@@ -796,57 +596,32 @@ class CountUp:
 
 for n in CountUp(3):
     print(n, end=" ")                 # 1 2 3
-
 list(CountUp(3)), list(CountUp(0))    # ([1, 2, 3], [])
 c = CountUp(2)
 list(c), list(c)                      # ([1, 2], [])      the object is an iterator: second time it is used up
 ```
-Why: `current` keeps the position. After the last item `current` equals `limit`, so `__next__` raises `StopIteration` from then on. The same object cannot restart (use a new `CountUp(2)`).
+`current` keeps the position; at the end `__next__` raises `StopIteration` from then on. The same object cannot restart.
 
 ### Task 2
 ```python
 def evens(limit):
-    for n in range(0, limit + 1, 2):    # step 2 from 0; limit + 1 so that limit itself can be included
+    for n in range(0, limit + 1, 2):    # limit + 1 so that limit itself can be included
         yield n
 
 list(evens(10))                          # [0, 2, 4, 6, 8, 10]
-
 from itertools import islice
 list(islice(evens(10**12), 3))           # [0, 2, 4]     only 3 items are ever made
 ```
-A `while` version works the same:
-```python
-def evens2(limit):
-    n = 0
-    while n <= limit:
-        yield n
-        n += 2
-
-list(evens2(7))                          # [0, 2, 4, 6]
-```
-Why it works for `10**12`: `range` is lazy and the generator is lazy, and `islice` stops after 3 items, so almost nothing is computed.
+`range` and the generator are lazy and `islice` stops after 3, so almost nothing is computed.
 
 ### Task 3
-```
-0
-14
-[]
-```
-Why: `next(g)` takes the first item, `0` (0 squared). `sum(g)` then adds the **rest**: `1 + 4 + 9 = 14`. After that the generator is used up, so `list(g)` is `[]`. (This is section 5: reading moves the position forward.)
+Output: `0`, then `14`, then `[]`. `next(g)` takes `0`. `sum(g)` adds the **rest**: `1 + 4 + 9 = 14`. Then the generator is used up, so `list(g)` is `[]`. (Section 5.)
 
 ### Task 4
 ```
-make 0
-double 0
-got 0
-make 1
-double 1
-got 2
-make 2
-double 2
-got 4
+make 0 / double 0 / got 0 / make 1 / double 1 / got 2 / make 2 / double 2 / got 4
 ```
-Why: items flow **one at a time** through the whole pipeline. The loop asks `double` for a value, `double` asks `src`, `src` prints "make 0" and yields 0, `double` prints "double 0" and yields 0, and the loop prints "got 0". Only then is the next item made. (Section 13.2.)
+Items flow **one at a time** through the whole pipeline: the loop asks `double`, `double` asks `src`; only after "got 0" is the next item made. (Section 13.)
 
 ### Task 5
 ```python
@@ -885,16 +660,8 @@ def batches(iterable, size):
     if batch:                                # the leftover
         yield batch
 
-raw_lines = [
-    "  I like APPLE pie!!  ",
-    "",
-    "The sky is BLUE   ",
-    "   ",
-    "Red and green apple???",
-    "Mango juice is sweet",
-    "blue bird",
-    "Hello there",
-]
+raw_lines = ["  I like APPLE pie!!  ", "", "The sky is BLUE   ", "   ",
+             "Red and green apple???", "Mango juice is sweet", "blue bird", "Hello there"]
 
 pipeline = classify_lines(clean_lines(raw_lines))      # nothing runs yet: all lazy
 counts = Counter()
@@ -917,17 +684,13 @@ batch 2: 3 messages
   other  | hello there
 {'fruit': 3, 'color': 2, 'other': 1}
 ```
-Why it is built this way:
-- **The pipeline is a chain of three generators, so no step builds a full list.** The same code would work for a file with millions of lines (replace `raw_lines` with `read_clean(path)` from section 15.1).
-- Empty lines are removed in `clean_lines` (the "skip empty" pattern from Topic 05).
-- The 8 raw lines give 6 messages, which `batches` splits into 3 + 3. With 7 messages the last batch would hold 1 (the leftover `if batch:` check).
-- **Mistake to avoid:** reusing the **same list** for every batch (`batch.clear()` instead of `batch = []`). If you collect the batches (for example `list(batches(...))`), they would all be the same, emptied list (Topic 01: one list, many names).
+- **Three chained generators: no step builds a full list.** The same code works for millions of lines (replace `raw_lines` with `read_clean(path)`).
+- The 8 raw lines give 6 messages, split 3 + 3. With 7 messages the last batch would hold 1 (the `if batch:` leftover check).
+- **Mistake to avoid:** reusing the **same list** for every batch (`batch.clear()` instead of `batch = []`): collected batches would all be the same emptied list (Topic 01).
 
 ### Task 6
 ```python
 from itertools import batched
-
-[list(b) for b in batched(range(7), 3)]                         # [[0, 1, 2], [3, 4, 5], [6]]
 [list(b) for b in batched(range(7), 3)] == list(batches(range(7), 3))     # True
 ```
-`batched` gives **tuples**, so convert with `list(b)` to compare. In real projects use `batched` (shorter and fast); the version you wrote shows what it does inside.
+`batched` gives **tuples**, so convert with `list(b)`. In real projects use `batched`; your version shows what it does inside.
