@@ -1,7 +1,7 @@
 # 06 — OOP: Classes and Objects (Python vs Java side by side)
 
 > Phase 0 · Python foundation. FastAPI, Pydantic, scikit-learn, PyTorch and LangChain are all built from classes. You already know OOP from Java, so this file teaches **Python OOP by comparing it with Java**: **Python on the left, Java on the right**, with the same example and the same output.
-> Running example: **tickets, accounts, transactions, notifiers and a RAG chunker**.
+> Running example: **tickets, accounts, transactions, notifiers, shapes and cars** (all small and simple).
 > `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I (or a Java programmer) can get stuck, with the reason explained.
 > All code on both sides was run and gives the output shown in the comments (Java 21, Python 3). Each section follows: Definition → Important points → Syntax and examples.
 
@@ -489,11 +489,11 @@ except ValueError as e:                             | public class Main {
 
 
 Important points:
-- Outside code is just `a.balance = 50.0`. In Java you must write `a.setBalance(50.0)`.
+- **Outside code is just `a.balance = 50.0`.** In Java you must write `a.setBalance(50.0)`.
 - The property is named `balance`, the stored value is `_balance`. **Two different names.** If both were `balance`, the setter would call itself forever.
 - In `__init__` write `self.balance = balance` (no underscore) so the **setter runs at creation too**. Then `Account("Bob", -1)` fails immediately.
-- A property keeps the **same outside syntax** even if you add validation later, so old code does not break. (In Java, changing a public field to getter/setter changes every caller.)
-- Many Java programmers write `get_balance()` / `set_balance()` in Python. Do not; use properties.
+- **A property keeps the same outside syntax** even if you add validation later, so old code does not break. (In Java, changing a public field to getter/setter changes every caller.)
+- Many Java programmers write `get_balance()` / `set_balance()` in Python. **Do not; use properties.**
 - `raise ValueError(...)` stops with an error, like Java's `throw new IllegalArgumentException(...)`. Full error handling is Topic 08.
 
 ### 4.4 Read-only and computed properties
@@ -541,8 +541,8 @@ Methods with **double underscores on both sides** ("dunder" methods) are called 
 
 ### 5.2 Important points
 - **`==` in Java compares references; `.equals()` compares values. In Python `==` compares values** (it calls `__eq__`), and `is` compares identity (Java's `==`).
-- If you write `__eq__`, also write `__hash__` (equal objects must have equal hashes), otherwise the object cannot be used in sets or as a dict key.
-- If you only write one printing method, write **`__repr__`**. `print` falls back to it when there is no `__str__`.
+- **If you write `__eq__`, also write `__hash__`** (equal objects must have equal hashes), otherwise the object cannot be used in sets or as a dict key.
+- **If you only write one printing method, write `__repr__`.** `print` falls back to it when there is no `__str__`.
 - Make `__repr__` look like the code that builds the object, and show the **real class name** and every attribute.
 - `sorted(...)` only needs `__lt__`, or you can give a `key=` function (Topic 03) and write no method at all.
 
@@ -637,24 +637,24 @@ These make your objects behave like built-in things. In Java you must call named
 
 ```text
 PYTHON                                             | JAVA
----------------------------------------------------+------------------------------------------------------------------
-class Chunks:                                      | import java.util.*;
+---------------------------------------------------+-------------------------------------------------------------------
+class Basket:                                      | import java.util.*;
     def __init__(self, items):                     |
-        self.items = items                         | class Chunks {
+        self.items = items                         | class Basket {
                                                    |     List<String> items;
-    def __len__(self):                    # len(c) |
-        return len(self.items)                     |     Chunks(List<String> items) {
+    def __len__(self):                    # len(b) |
+        return len(self.items)                     |     Basket(List<String> items) {
                                                    |         this.items = items;
-    def __getitem__(self, i):             # c[i]   |     }
+    def __getitem__(self, i):             # b[i]   |     }
         return self.items[i]                       |
-                                                   |     int size() {                           // c.size()
+                                                   |     int size() {                           // b.size()
 class Doubler:                                     |         return items.size();
     # d(5): the object behaves like a function     |     }
     def __call__(self, x):                         |
-        return x * 2                               |     String get(int i) {                    // c.get(i)
+        return x * 2                               |     String get(int i) {                    // b.get(i)
                                                    |         return items.get(i);
-c = Chunks(["a", "b", "c"])                        |     }
-print(len(c), c[1])           # 3 b                | }
+b = Basket(["apple", "mango", "grape"])            |     }
+print(len(b), b[1])           # 3 mango            | }
 d = Doubler()                                      |
 print(d(5))                   # 10                 | class Doubler {
                                                    |     // d.apply(5): you must name the method
@@ -665,8 +665,9 @@ print(d(5))                   # 10                 | class Doubler {
                                                    |
                                                    | public class Main {
                                                    |     public static void main(String[] args) {
-                                                   |         Chunks c = new Chunks(List.of("a", "b", "c"));
-                                                   |         System.out.println(c.size() + " " + c.get(1));     // 3 b
+                                                   |         Basket b = new Basket(List.of("apple", "mango", "grape"));
+                                                   |         // 3 mango
+                                                   |         System.out.println(b.size() + " " + b.get(1));
                                                    |         System.out.println(new Doubler().apply(5));        // 10
                                                    |     }
                                                    | }
@@ -686,7 +687,7 @@ Why `__call__` matters for AI: in PyTorch, `model(x)` works because `nn.Module` 
 - **Syntax:** `class Child(Parent):`. The parent goes in brackets.
 - **`super()`** gives access to the parent. `super().__init__(...)` calls the parent's constructor, `super().method(...)` calls the parent's version of a method.
 - **Python does not call the parent constructor for you.** Java inserts an implicit `super()` call if you forget; in Python, if you write your own `__init__` and skip `super().__init__(...)`, the parent's attributes are never created.
-- Overriding needs **no keyword**: define a method with the same name. (Java's `@Override` is optional help; Python has no equivalent, so a typo in the name creates a *new* method silently.)
+- **Overriding needs no keyword:** define a method with the same name. (Java's `@Override` is optional help; Python has no equivalent, so a typo in the name creates a *new* method silently.)
 - Every class inherits from the built-in class `object` (Java's `Object`).
 - Check with `isinstance(obj, Parent)` (true for children too) and `issubclass(Child, Parent)`.
 
@@ -845,9 +846,9 @@ print(broadcast([Email(), Slack()], "hi")) |     static List<String> broadcast(L
 
 
 Important points:
-- `Protocol` is checked by tools like mypy, not at run time. The program works even without it.
+- **`Protocol` is checked by tools like mypy, not at run time.** The program works even without it.
 - Duck typing is why Python libraries are flexible: anything with `.fit()` and `.predict()` works as a scikit-learn model; anything with `.read()` works as a file.
-- The risk: a typo in a method name shows up only when that line runs. Tests (Topic 10) and type hints (Topic 09) protect you.
+- **The risk:** a typo in a method name shows up only when that line runs. Tests (Topic 10) and type hints (Topic 09) protect you.
 🎯 **Interview:** polymorphism via inheritance and via duck typing; `Protocol` vs `ABC`.
 
 ---
@@ -874,54 +875,47 @@ class Child(Base):
     def required_method(self, ...):            # must implement it
         ...
 ```
-### 8.3 Example: a chunker for a RAG pipeline
+### 8.3 Example: a shape with an area
 
 ```text
-PYTHON                                                   | JAVA
----------------------------------------------------------+---------------------------------------------------------------------
-from abc import ABC, abstractmethod                      | import java.util.*;
-                                                         |
-# abstract class                                         | // abstract class
-class Chunker(ABC):                                      | abstract class Chunker {
-    # abstract method: no body                           |     // abstract method: no body
-    @abstractmethod                                      |     abstract List<String> chunk(String text);
-    def chunk(self, text):                               | }
-        ...                                              |
-                                                         | class FixedChunker extends Chunker {
-class FixedChunker(Chunker):                             |     int size;
-    def __init__(self, size):                            |
-        self.size = size                                 |     FixedChunker(int size) {
-                                                         |         this.size = size;
-    # must implement it                                  |     }
-    def chunk(self, text):                               |
-        return [text[i:i + self.size]                    |     // must implement it
-                for i in range(0, len(text), self.size)] |     @Override
-                                                         |     List<String> chunk(String text) {
-try:                                                     |         List<String> out = new ArrayList<>();
-    # cannot create an abstract class                    |         for (int i = 0; i < text.length(); i += size) {
-    Chunker()                                            |             int end = Math.min(i + size, text.length());
-except TypeError as e:                                   |             out.add(text.substring(i, end));
-    # Can't instantiate abstract class Chunker           |         }
-    # without an implementation for abstract method      |         return out;
-    # 'chunk'                                            |     }
-    print(e)                                             | }
-                                                         |
-# ['abcd', 'efgh', 'ij']                                 | public class Main {
-print(FixedChunker(4).chunk("abcdefghij"))               |     public static void main(String[] args) {
-                                                         |         // compile error: Chunker is abstract; cannot be
-                                                         |         // instantiated
-                                                         |         // new Chunker();
-                                                         |         // [abcd, efgh, ij]
-                                                         |         System.out.println(new FixedChunker(4).chunk("abcdefghij"));
-                                                         |     }
-                                                         | }
+PYTHON                                               | JAVA
+-----------------------------------------------------+--------------------------------------------------------------------
+from abc import ABC, abstractmethod                  | // abstract class
+                                                     | abstract class Shape {
+# abstract class                                     |     // abstract method: no body
+class Shape(ABC):                                    |     abstract int area();
+    # abstract method: no body                       | }
+    @abstractmethod                                  |
+    def area(self):                                  | class Rectangle extends Shape {
+        ...                                          |     int w;
+                                                     |     int h;
+class Rectangle(Shape):                              |
+    def __init__(self, w, h):                        |     Rectangle(int w, int h) {
+        self.w = w                                   |         this.w = w;
+        self.h = h                                   |         this.h = h;
+                                                     |     }
+    # must implement it                              |
+    def area(self):                                  |     // must implement it
+        return self.w * self.h                       |     @Override
+                                                     |     int area() {
+try:                                                 |         return w * h;
+    # cannot create an abstract class                |     }
+    Shape()                                          | }
+except TypeError as e:                               |
+    # Can't instantiate abstract class Shape without | public class Main {
+    # an implementation for abstract method 'area'   |     public static void main(String[] args) {
+    print(e)                                         |         // compile error: Shape is abstract; cannot be instantiated
+                                                     |         // new Shape();
+# 12                                                 |         System.out.println(new Rectangle(3, 4).area());    // 12
+print(Rectangle(3, 4).area())                        |     }
+                                                     | }
 ```
 
 
 Important points:
 - If a child forgets to implement an abstract method, **it** cannot be created either (`TypeError`).
 - Use an `ABC` when you want to **force** a shared base (and share code in it). Use a `Protocol` or plain duck typing when you only care that the method exists.
-- Real example: you can define `Embedder` and `Retriever` ABCs, then swap OpenAI, a local model or a fake one in tests without changing the pipeline.
+- **Real example:** define a `Formatter` ABC, then swap different formatters without changing the code that uses them. Later, AI frameworks use the same idea to swap models.
 
 ---
 
@@ -929,96 +923,75 @@ Important points:
 
 ### 9.1 Definition
 - **Inheritance** = "is a" (`EmailNotifier` **is a** `Notifier`).
-- **Composition** = "has a" (a `Pipeline` **has a** chunker). One object holds another object as an attribute.
+- **Composition** = "has a" (a `Car` **has an** engine). One object holds another object as an attribute.
 
 ### 9.2 Important points
-- Prefer **composition** unless "is a" is really true. It is easier to change, test and swap.
+- **Prefer composition** unless "is a" is really true. It is easier to change, test and swap.
 - Inheritance ties the child tightly to the parent; a change in the parent can break every child.
 - The "has a" part is often passed in through `__init__` (called **dependency injection**). FastAPI's `Depends` uses the same idea.
 
 ### 9.3 Example
 
 ```text
-PYTHON                                                   | JAVA
----------------------------------------------------------+-----------------------------------------------------------
-class FixedChunker:                                      | import java.util.*;
-    def __init__(self, size):                            |
-        self.size = size                                 | class FixedChunker {
-                                                         |     int size;
-    def chunk(self, text):                               |
-        return [text[i:i + self.size]                    |     FixedChunker(int size) {
-                for i in range(0, len(text), self.size)] |         this.size = size;
-                                                         |     }
-# a Pipeline HAS a chunker                               |
-class Pipeline:                                          |     List<String> chunk(String text) {
-    def __init__(self, chunker):                         |         List<String> out = new ArrayList<>();
-        self.chunker = chunker                           |         for (int i = 0; i < text.length(); i += size) {
-                                                         |             int end = Math.min(i + size, text.length());
-    def run(self, text):                                 |             out.add(text.substring(i, end));
-        cleaned = " ".join(text.lower().split())         |         }
-        return self.chunker.chunk(cleaned)               |         return out;
-                                                         |     }
-p = Pipeline(FixedChunker(5))                            | }
-# ['hello', ' worl', 'd']                                |
-print(p.run("  Hello   WORLD  "))                        | // a Pipeline HAS a chunker
-                                                         | class Pipeline {
-                                                         |     FixedChunker chunker;
-                                                         |
-                                                         |     Pipeline(FixedChunker chunker) {
-                                                         |         this.chunker = chunker;
-                                                         |     }
-                                                         |
-                                                         |     List<String> run(String text) {
-                                                         |         String cleaned = String.join(
-                                                         |             " ", text.toLowerCase().trim().split("\\s+"));
-                                                         |         return chunker.chunk(cleaned);
-                                                         |     }
-                                                         | }
-                                                         |
-                                                         | public class Main {
-                                                         |     public static void main(String[] args) {
-                                                         |         Pipeline p = new Pipeline(new FixedChunker(5));
-                                                         |         // [hello,  worl, d]
-                                                         |         System.out.println(p.run("  Hello   WORLD  "));
-                                                         |     }
-                                                         | }
+PYTHON                                              | JAVA
+----------------------------------------------------+------------------------------------------------
+class Engine:                                       | class Engine {
+    def start(self):                                |     String start() {
+        return "engine started"                     |         return "engine started";
+                                                    |     }
+# a Car HAS an engine                               | }
+class Car:                                          |
+    def __init__(self, engine):                     | // a Car HAS an engine
+        self.engine = engine                        | class Car {
+                                                    |     Engine engine;
+    def drive(self):                                |
+        return self.engine.start() + ", car moving" |     Car(Engine engine) {
+                                                    |         this.engine = engine;
+c = Car(Engine())                                   |     }
+# engine started, car moving                        |
+print(c.drive())                                    |     String drive() {
+                                                    |         return engine.start() + ", car moving";
+                                                    |     }
+                                                    | }
+                                                    |
+                                                    | public class Main {
+                                                    |     public static void main(String[] args) {
+                                                    |         Car c = new Car(new Engine());
+                                                    |         // engine started, car moving
+                                                    |         System.out.println(c.drive());
+                                                    |     }
+                                                    | }
 ```
 
 
-A bigger one that mixes everything so far (Python only; it runs): an ABC, a concrete class, composition and a fake embedder you can swap for a real model.
+A bigger one that mixes everything so far (Python only; it runs): an ABC, concrete classes and composition. The `Report` can use any formatter.
 ```python
 from abc import ABC, abstractmethod
 
-class Embedder(ABC):
+class Formatter(ABC):
     @abstractmethod
-    def embed(self, text): ...
+    def format(self, text): ...
 
-class FakeEmbedder(Embedder):
-    def embed(self, text):
-        return [float(len(text)), float(text.count(" "))]
+class UpperFormatter(Formatter):
+    def format(self, text):
+        return text.upper()
 
-class Chunker:
-    def __init__(self, size):
-        self.size = size
-    def chunk(self, text):
-        return [text[i:i + self.size] for i in range(0, len(text), self.size)]
+class StarFormatter(Formatter):
+    def format(self, text):
+        return "*** " + text + " ***"
 
-class Pipeline:
-    def __init__(self, chunker, embedder):          # composition: Pipeline HAS these parts
-        self.chunker = chunker
-        self.embedder = embedder
+class Report:
+    def __init__(self, title, formatter):          # composition: Report HAS a formatter
+        self.title = title
+        self.formatter = formatter
 
-    def run(self, text):
-        return [(c, self.embedder.embed(c)) for c in self.chunker.chunk(text)]
+    def show(self):
+        return self.formatter.format(self.title)
 
-p = Pipeline(Chunker(8), FakeEmbedder())
-for chunk, vec in p.run("refund not received"):
-    print(repr(chunk), vec)
-# 'refund n' [8.0, 1.0]
-# 'ot recei' [8.0, 1.0]
-# 'ved' [3.0, 0.0]
+print(Report("sales", UpperFormatter()).show())     # SALES
+print(Report("sales", StarFormatter()).show())      # *** sales ***
 ```
-To use a real embedding model later, write `OpenAIEmbedder(Embedder)` and pass it in. `Pipeline` does not change.
+To add a new style later, write another `Formatter` and pass it in. **`Report` does not change.**
 
 ---
 
@@ -1165,7 +1138,7 @@ class Base(ABC):
     def do(self, ...): ...
 class Impl(Base):
     def do(self, ...): ...
-class Pipeline:
+class Report:
     def __init__(self, part: Base):        # composition: pass in the part
         self.part = part
 ```
@@ -1186,7 +1159,7 @@ class Child(Parent):
 - **scikit-learn:** every model is a class with `.fit()` and `.predict()` (duck typing). Your own transformer is a class with those methods.
 - **PyTorch:** `class Net(nn.Module):` with `__init__` (create layers, call `super().__init__()`) and `forward` (use them). `model(x)` calls `__call__`, which calls `forward`.
 - **LangChain and similar frameworks:** retrievers, loaders and splitters are classes with a common method (`invoke`, `split_text`). You swap them because of polymorphism.
-- **RAG project:** `Chunker`, `Embedder`, `Retriever` and `Pipeline` classes, built with composition and an ABC or Protocol (section 9), so every part can be tested and replaced.
+- **Bigger projects later:** split the work into small classes (reader, cleaner, searcher) built with composition and an ABC or Protocol (section 9), so **every part can be tested and replaced**.
 - **State and shared data:** a class attribute that is a list or dict is shared by every object and every request (a real FastAPI bug). Put per-object data in `__init__`.
 
 **Checklist for any class:** Every method starts with `self`? Every attribute is `self.name`? Lists and dicts created in `__init__`, not in the class body? A useful `__repr__`? Called `super().__init__(...)` in a child? Used composition instead of inheritance unless "is a" is true? Used `@property` instead of `get_x`/`set_x`?
@@ -1195,17 +1168,17 @@ class Child(Parent):
 
 ## 🧠 Quick Revision
 
-- Class = blueprint, object = instance. `__init__` is the constructor; `self` is Java's `this` and must be the first parameter of every instance method. No `new`: call `Class(...)`.
-- No field declarations: `self.x = ...` creates the attribute. No overloading: use default values.
+- **Class = blueprint, object = instance.** `__init__` is the constructor; **`self` is Java's `this`** and must be the first parameter of every instance method. **No `new`:** call `Class(...)`.
+- **No field declarations:** `self.x = ...` creates the attribute. **No overloading:** use default values.
 - Forgetting `self.` makes a local variable (`owner = owner` stores nothing); forgetting `self` in the parameters gives `TypeError`.
 - Instance attributes (`self.x`, one per object) vs class attributes (class body, shared; Java `static`). A **list or dict in the class body is shared by all objects**: create it in `__init__`.
 - Instance method (`self`), class method (`@classmethod`, `cls`, alternative constructors like `from_csv`), static method (`@staticmethod`, no self/cls).
-- Privacy is a convention: `_x` internal, `__x` name-mangled; nothing is truly private. Use `@property` + `@x.setter` for validation, and set `self.x = ...` (no underscore) in `__init__` so the setter runs at creation.
+- **Privacy is a convention:** `_x` internal, `__x` name-mangled; nothing is truly private. Use `@property` + `@x.setter` for validation, and set `self.x = ...` (no underscore) in `__init__` so the setter runs at creation.
 - Dunders: `__repr__`/`__str__` (toString), `__eq__` + `__hash__` (equals/hashCode), `__lt__` (compareTo), `__len__`, `__getitem__`, `__call__`. `==` compares values in Python; `is` compares identity.
 - `__repr__` shows the real class name and every attribute. An f-string must be printed to be seen.
 - Inheritance: `class Child(Parent)`, call `super().__init__(...)`, override by redefining the method, `isinstance` / `issubclass`. `super()` means "next class in the MRO".
 - Polymorphism works through inheritance and through **duck typing** (no `implements` needed). `Protocol` describes a shape; `ABC` + `@abstractmethod` forces children to implement methods (`TypeError` if you create the abstract class).
-- Prefer composition ("has a") over inheritance ("is a"); pass parts in through `__init__`.
+- **Prefer composition ("has a") over inheritance ("is a")**; pass parts in through `__init__`.
 - Multiple inheritance is allowed (mixins); `Class.__mro__` shows the search order. Java allows one parent class but many interfaces.
 - `@dataclass` writes `__init__`, `__repr__`, `__eq__` for you (Java `record`), Topic 09.
 - Python checks types and visibility at run time and has no overloading, `final`, generics enforcement or checked exceptions.

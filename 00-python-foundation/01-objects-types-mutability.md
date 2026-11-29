@@ -1,57 +1,57 @@
 # 01 — Objects, Types and Mutability
 
-> Phase 0 · Python foundation. This is the idea behind most "weird" Python bugs, in Pandas, NumPy, FastAPI and RAG code too.
-> Running example: **support tickets** (the kind of data a customer-support RAG project cleans, chunks and embeds).
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where beginners (including me) got stuck, with the reason explained.
+> Phase 0 · Python foundation. This one idea explains **most "strange" Python bugs**, also later in NumPy, Pandas and FastAPI.
+> All examples here are **small and simple** (numbers, fruits, names, marks).
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where beginners get stuck, with the reason.
 
 ---
 
 ## 1. Names and objects
 
 ### 1.1 Definition
-In Python **everything is an object**. A variable is **not a box that holds a value**. It is a **name (label) that points to an object**.
+In Python **everything is an object**. A variable is **not a box that holds a value**. A variable is a **name (label) that points to an object**.
 
 ### 1.2 Important points
 - Every object has three things: **identity** (where it lives, `id()`), **type** (`type()`), **value** (its content).
-- `b = a` does **not copy**. It sticks a second label on the **same** object.
-- `==` asks "is the **value** equal?". `is` asks "is it the **same object**?".
-- Python counts how many names point to an object (**reference count**). At 0, the object is freed.
+- **`b = a` does NOT copy.** It puts a second label on the **same** object.
+- **`==`** asks "is the **value** equal?". **`is`** asks "is it the **same object**?".
+- Python counts how many names point to an object (**reference count**). When the count is 0, the object is removed.
 
 ### 1.3 Example
 ```python
-a = [101, 102, 103]        # ticket ids
+a = [1, 2, 3]
 b = a                      # second label, same list
-b.append(104)
+b.append(4)
 print(a)                   # what do you expect?
 print(a is b)
 ```
 **Result:**
 ```
-[101, 102, 103, 104]
+[1, 2, 3, 4]
 True
 ```
-`a` changed because `a` and `b` are two names for **one** list.
+`a` changed because `a` and `b` are **two names for one list**.
 
 ```python
 x = [1, 2]
 y = [1, 2]
-print(x == y, x is y)      # True False   (same value, different objects)
+print(x == y, x is y)      # True False   (same value, but two different objects)
 ```
 
-🎯 **Interview:** `is` vs `==`. Use `is` only for `None` (`if x is None`). Never use `is` to compare numbers or strings (small ints and some strings are cached, so it can mislead).
+🎯 **Interview:** `is` vs `==`. Use **`is` only for `None`** (`if x is None`). Never use `is` to compare numbers or strings.
 
 ### 1.4 The tools: `type()`, `id()`, `isinstance()`, `is`, `==`, `del`
 **Syntax:**
 ```
 type(object)                         # the type of an object
 id(object)                           # the identity number of an object
-isinstance(object, type)             # True/False. Also: isinstance(object, (type1, type2))
+isinstance(object, type)             # True/False.  Also: isinstance(object, (type1, type2))
 a is b       /   a is not b          # same object? / not the same object?
-a == b       /   a != b             # same value? / different value?
+a == b       /   a != b              # same value? / different value?
 del name                             # remove a name
 del collection[index_or_key]         # remove one item from a list or dict
 ```
-Each one with an example:
+One example for each:
 ```python
 a = [1, 2]
 b = a              # same object
@@ -63,12 +63,12 @@ type(5)                  # <class 'int'>
 type(None)               # <class 'NoneType'>
 ```
 ```python
-id(a) == id(b)           # True    same identity (same place in memory)
+id(a) == id(b)           # True    same identity
 id(a) == id(c)           # False
 ```
 ```python
 isinstance(a, list)            # True
-isinstance(5, (int, float))    # True    a tuple means "any of these"
+isinstance(5, (int, float))    # True    a tuple means "any one of these"
 isinstance(True, int)          # True    bool is a kind of int
 ```
 ```python
@@ -87,12 +87,12 @@ del nums[0]              # remove an item
 print(nums)              # [2, 3]
 
 name = "x"
-del name                 # remove the NAME (the label), not necessarily the object
+del name                 # remove the NAME (the label)
 print(name)              # NameError: name 'name' is not defined
 ```
 **Important points:**
-- `type(x)` tells the exact type. `isinstance(x, T)` is better for checks because it also accepts subclasses.
-- `del name` only removes the label. The object is freed when **no label** points to it.
+- `type(x)` gives the exact type. **`isinstance(x, T)` is better for checks** because it also accepts subclasses.
+- `del name` only removes the label. The object is removed when **no label** points to it.
 
 ---
 
@@ -100,7 +100,7 @@ print(name)              # NameError: name 'name' is not defined
 
 ### 2.1 Definition
 - **Mutable** = can be changed **in place** (the same object changes).
-- **Immutable** = cannot be changed in place. Any "change" creates a **new** object.
+- **Immutable** = cannot be changed in place. Any "change" makes a **new** object.
 
 | Mutable | Immutable |
 |---|---|
@@ -108,25 +108,25 @@ print(name)              # NameError: name 'name' is not defined
 
 ### 2.2 Example
 ```python
-s = "refund"
+s = "apple"
 s2 = s
-s += " pending"            # makes a NEW string
-print(s2)                  # refund   (unchanged)
+s += " pie"                # makes a NEW string
+print(s2)                  # apple   (unchanged)
 
 l = [1]
 l2 = l
 l += [2]                   # changes the SAME list
 print(l2)                  # [1, 2]
 ```
-**Result:** `s2` stays `refund`, but `l2` becomes `[1, 2]`.
+**Result:** `s2` stays `apple`, but `l2` becomes `[1, 2]`.
 
 ### 2.3 Important points
-- Only **immutable** (hashable) objects can be dict keys or set members (see Topic 02).
-- Strings are immutable, so `+=` in a loop builds a new string every time. For many pieces use `"".join(parts)`. It is much faster.
+- Only **immutable (hashable)** objects can be dict keys or set members (see Topic 02).
+- Strings are immutable, so `+=` in a loop builds a new string every time. For many pieces use **`"".join(parts)`**. It is much faster.
 
 ### 2.4 One example for every type (does the change reach the other name?)
 ```python
-# immutable: int  (a "change" makes a new object)
+# immutable: int
 n = 5
 m = n
 n += 1
@@ -166,37 +166,37 @@ st2 = st
 st.add(2)
 print(st2)               # {1, 2}
 ```
-**Memory trick:** a "change" on an immutable type makes a **new** object, so the other name keeps the old one. A change on a mutable type changes the **one shared** object.
+**Memory trick:** a "change" on an **immutable** type makes a **new** object, so the other name keeps the old one. A change on a **mutable** type changes the **one shared** object.
 
 ---
 
 ## 3. Alias, shallow copy, deep copy
 
 ### 3.1 Definition
-- **Alias:** `b = a`. No copy at all.
+- **Alias:** `b = a`. **No copy at all.**
 - **Shallow copy:** a new outer container, but the **inner objects are shared**. (`a.copy()`, `a[:]`, `list(a)`, `dict(a)`)
-- **Deep copy:** everything is copied, fully independent. (`copy.deepcopy(a)`)
+- **Deep copy:** **everything** is copied, fully independent. (`copy.deepcopy(a)`)
 
-### 3.2 Example (tickets with tags)
+### 3.2 Example (a list that holds lists)
 ```python
 import copy
 
-tickets = [{"id": 1, "tags": ["billing"]}, {"id": 2, "tags": []}]
-shallow = tickets.copy()
-deep = copy.deepcopy(tickets)
+basket = [["apple"], ["mango"]]
+shallow = basket.copy()
+deep = copy.deepcopy(basket)
 
-tickets[0]["tags"].append("urgent")
-print(shallow[0]["tags"])
-print(deep[0]["tags"])
+basket[0].append("grape")
+print(shallow[0])
+print(deep[0])
 ```
 **Result:**
 ```
-['billing', 'urgent']      <- shallow copy still shares the inner dict
-['billing']                <- deep copy is independent
+['apple', 'grape']      <- shallow copy still shares the inner list
+['apple']               <- deep copy is independent
 ```
-🎯 **Interview:** shallow vs deep copy. A shallow copy of a nested structure still shares the inner objects.
+🎯 **Interview:** shallow vs deep copy. A shallow copy of a **nested** structure still shares the inner objects.
 
-### 3.4 Every way to copy, with a test
+### 3.3 Every way to copy, with a test
 **Syntax:**
 ```
 new = old.copy()               # shallow (list, dict, set)
@@ -219,7 +219,7 @@ cp5 = copy.deepcopy(q)       # deep
 q[1].append(9)               # change the INNER list
 q.append(7)                  # change the OUTER list
 
-print(cp1)    # [1, [2, 3, 9]]   inner changed (shared), 7 not added (outer is separate)
+print(cp1)    # [1, [2, 3, 9]]   inner changed (shared); 7 not added (outer is separate)
 print(cp2)    # [1, [2, 3, 9]]
 print(cp3)    # [1, [2, 3, 9]]
 print(cp4)    # [1, [2, 3, 9]]
@@ -227,15 +227,15 @@ print(cp5)    # [1, [2, 3]]      deep copy: nothing changed
 ```
 Same for dicts:
 ```python
-d = {"tags": ["a"]}
+d = {"fruits": ["a"]}
 d3 = dict(d)                 # shallow
 d4 = d.copy()                # shallow
-d["tags"].append("z")
-print(d3, d4)                # {'tags': ['a', 'z']} {'tags': ['a', 'z']}
+d["fruits"].append("z")
+print(d3, d4)                # {'fruits': ['a', 'z']} {'fruits': ['a', 'z']}
 ```
-**Rule:** `.copy()`, `[:]`, `list()`, `dict()` and `copy.copy()` are all **shallow**. Only `copy.deepcopy()` is fully independent. A shallow copy is enough when the inner items are immutable (numbers, strings).
+**Rule:** `.copy()`, `[:]`, `list()`, `dict()` and `copy.copy()` are all **shallow**. Only **`copy.deepcopy()`** is fully independent. A shallow copy is enough when the inner items are immutable (numbers, strings).
 
-### 3.3 ⚠️ Common confusion: the grid trap `[[0] * 3] * 3`
+### 3.4 ⚠️ Common confusion: the grid trap `[[0] * 3] * 3`
 ```python
 grid = [[0] * 3] * 3
 grid[0][0] = 9
@@ -257,13 +257,15 @@ grid ──> [ ●,  ●,  ● ]
 ```python
 grid = [[0] * 3 for _ in range(3)]
 ```
-The comprehension runs `[0] * 3` three separate times. (The inner `[0] * 3` is fine because ints are immutable.)
+The comprehension runs `[0] * 3` **three separate times**. (The inner `[0] * 3` is fine because ints are immutable.)
 
 ---
 
 ## 4. Mutable default argument
 
 ### 4.1 Definition
+A default value in `def f(x, bucket=[])` is created **once, when the function is defined**, not on every call. So a mutable default is **shared by all calls**.
+
 **Syntax (the safe pattern):**
 ```
 def function_name(param=None):
@@ -272,37 +274,36 @@ def function_name(param=None):
     ...
     return param
 ```
-A default value in `def f(x, bucket=[])` is created **once, when the function is defined**, not on every call. So a mutable default is **shared by all calls**.
 
-### 4.2 Example (a real bug in a ticket cleaner)
+### 4.2 Example (the bug)
 ```python
-def add_tag(tag, tags=[]):         # BUG
-    tags.append(tag)
-    return tags
+def add_fruit(fruit, basket=[]):         # BUG
+    basket.append(fruit)
+    return basket
 
-print(add_tag("billing"))
-print(add_tag("urgent"))
+print(add_fruit("apple"))
+print(add_fruit("mango"))
 ```
 **Result:**
 ```
-['billing']
-['billing', 'urgent']      <- tags leaked from the first ticket into the second
+['apple']
+['apple', 'mango']      <- the first call's list leaked into the second call
 ```
 
 ### 4.3 The fix, step by step
 ```python
-def add_tag(tag, tags=None):
-    if tags is None:           # nothing was passed in
-        tags = []              # make a NEW list on every call
-    tags.append(tag)
-    return tags
+def add_fruit(fruit, basket=None):
+    if basket is None:           # nothing was passed in
+        basket = []              # make a NEW list on every call
+    basket.append(fruit)
+    return basket
 
-print(add_tag("billing"))      # ['billing']
-print(add_tag("urgent"))       # ['urgent']
+print(add_fruit("apple"))        # ['apple']
+print(add_fruit("mango"))        # ['mango']
 ```
-**⚠️ Common confusion:** just writing `tags=None` is **not** enough. If you forget the `if tags is None: tags = []` part, `None.append(...)` fails with `AttributeError: 'NoneType' object has no attribute 'append'`. `None` only means "the caller passed nothing". **You** must create the new list inside the function.
+**⚠️ Common confusion:** writing `basket=None` is **not enough**. If you forget the line `basket = []`, then `None.append(...)` fails with `AttributeError: 'NoneType' object has no attribute 'append'`. `None` only means "the caller passed nothing". **You** must create the new list inside the function.
 
-🎯 **Interview:** "What is the mutable default argument problem?" The default is evaluated once at definition time. Fix: default to `None` and create the object inside. This is the one place where `is None` is the right check.
+🎯 **Interview:** "What is the mutable default argument problem?" The default is created **once at definition time**. Fix: default to `None` and create the object **inside** the function. This is the one place where `is None` is the right check.
 
 ---
 
@@ -334,11 +335,11 @@ Error: 'tuple' object does not support item assignment
 ```
 **Why:** `t[1] += [5]` happens in **two steps**:
 1. `t[1].__iadd__([5])` changes the **list in place**. This works, because lists are mutable.
-2. `t[1] = <that list>` tries to **assign back** into the tuple. This fails, because tuples don't allow item assignment.
+2. `t[1] = <that list>` tries to **assign back** into the tuple. This fails, because tuples do not allow item assignment.
 
-Step 1 already happened before step 2 failed.
+**Step 1 already happened before step 2 failed.**
 
-🎯 **Interview:** "Why does `t[1] += [5]` raise an error but still change the list?" Answer: in-place add first, then assignment back into the tuple fails.
+🎯 **Interview:** "Why does `t[1] += [5]` raise an error but still change the list?" Answer: the in-place add happens first, then the assignment back into the tuple fails.
 
 ---
 
@@ -350,7 +351,7 @@ A function parameter becomes **another label on the same object** you passed in.
 ### 6.2 Example
 ```python
 def add_one(lst):
-    lst.append(1)          # mutates the caller's list
+    lst.append(1)          # changes the caller's list
 
 def rebind(lst):
     lst = [99]             # only moves the local label
@@ -359,17 +360,17 @@ data = [0]
 add_one(data); print(data)     # [0, 1]
 rebind(data);  print(data)     # [0, 1]   unchanged
 ```
-**Rule:** **mutating** an argument changes the caller's object. **Re-assigning** the parameter does not.
+**Rule:** **changing (mutating)** an argument changes the caller's object. **Re-assigning** the parameter does **not**.
 
 ---
 
-## 7. Where this shows up in AI / data projects
+## 7. Where this shows up later (AI and data work)
 
-- **RAG chunk metadata:** one shared dict gets reused by every chunk.
+- **Copying data:** if many items share **one** dict by mistake, changing one changes all.
   ```python
-  meta = {"source": "faq.pdf"}
-  chunks = [{"text": t, "meta": meta} for t in ["a", "b"]]      # BUG: all chunks share ONE dict
-  chunks = [{"text": t, "meta": dict(meta)} for t in ["a", "b"]]  # FIX: each gets its own copy
+  info = {"source": "a.pdf"}
+  items = [{"text": t, "info": info} for t in ["x", "y"]]        # BUG: all items share ONE dict
+  items = [{"text": t, "info": dict(info)} for t in ["x", "y"]]  # FIX: each gets its own copy
   ```
 - **NumPy / Pandas:** slicing can give a **view** (shared memory) instead of a copy, so changing it can change the original. Use `.copy()` when you need independence.
 - **FastAPI:** a mutable default or a shared global list can leak one user's data into another user's request.
@@ -398,42 +399,40 @@ parts = []
 for ...: parts.append(piece)
 text = "".join(parts)
 ```
-**Pattern 4: debug a "my data changed by itself" bug.** Print `a is b` or `id(a), id(b)`. If they are the same, you have one object with two names.
+**Pattern 4: debug "my data changed by itself".** Print `a is b` or `id(a), id(b)`. If they are the same, you have **one object with two names**.
 
 ---
 
 ## 9. Use this when building (project guide)
 
-**RAG chunk builder:** every chunk needs its own metadata dict. If all chunks share one dict, setting `page` on one chunk changes all of them.
+**Example: a list of student records, each with its own marks list.** Every record needs its **own** list. If all records share one list, adding a mark to one adds it to all.
 ```python
-meta = {"source": "faq.pdf"}
+def make_students(names):
+    return [{"name": n, "marks": []} for n in names]   # [] is created fresh for each student
 
-def make_chunks(texts, meta):
-    return [{"text": t, "meta": dict(meta)} for t in texts]   # dict(meta) = a fresh copy per chunk
-
-chunks = make_chunks(["a", "b"], meta)
-chunks[0]["meta"]["page"] = 1
-print(chunks)
-# [{'text': 'a', 'meta': {'source': 'faq.pdf', 'page': 1}}, {'text': 'b', 'meta': {'source': 'faq.pdf'}}]
-print(chunks[0]["meta"] is chunks[1]["meta"])    # False   they are separate dicts
+students = make_students(["Asha", "Ravi"])
+students[0]["marks"].append(80)
+print(students)
+# [{'name': 'Asha', 'marks': [80]}, {'name': 'Ravi', 'marks': []}]
+print(students[0]["marks"] is students[1]["marks"])    # False   separate lists
 ```
 **Checklist when you write a function or loop:**
-- Does it **change its argument**? If yes, say so in the docstring, or work on a copy.
+- Does it **change its argument**? If yes, say so in a comment, or work on a copy.
 - Does any parameter have `=[]` or `={}`? Replace it with `None`.
 - Am I copying a **nested** structure? Use `deepcopy`.
-- Am I comparing with `is`? Only for `None`.
+- Am I comparing with `is`? **Only for `None`.**
 - Building a big string? Use `join`.
 
 ---
 
 ## 🧠 Quick Revision
 
-- Variables are **names pointing to objects**. `b = a` never copies.
-- `==` compares value, `is` compares identity. Use `is` only for `None`.
-- Mutable: list, dict, set, objects. Immutable: int, float, str, tuple, bool, frozenset.
-- Copies: alias (none), shallow (`.copy()`, inner objects shared), deep (`copy.deepcopy`, fully separate).
+- Variables are **names pointing to objects**. **`b = a` never copies.**
+- `==` compares **value**, `is` compares **identity**. Use `is` only for `None`.
+- **Mutable:** list, dict, set, objects. **Immutable:** int, float, str, tuple, bool, frozenset.
+- Copies: **alias** (none), **shallow** (`.copy()`, inner objects shared), **deep** (`copy.deepcopy`, fully separate).
 - `[[0]*3]*3` makes 3 references to **one** row. Use `[[0]*3 for _ in range(3)]`.
-- Mutable default arguments are created once and shared. Use `None`, then create the object **inside** the function.
-- A tuple can't change which objects it holds, but a mutable object inside it can still change. `t[1] += [...]` errors **after** changing the list.
-- Mutating an argument affects the caller; re-assigning the parameter does not.
+- **Mutable default arguments are created once and shared.** Use `None`, then create the object **inside** the function.
+- A tuple cannot change which objects it holds, but a mutable object inside it can still change. `t[1] += [...]` errors **after** changing the list.
+- **Mutating** an argument affects the caller; **re-assigning** the parameter does not.
 - Build strings from many pieces with `"".join(parts)`, not repeated `+=`.

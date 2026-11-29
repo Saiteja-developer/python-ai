@@ -1,8 +1,8 @@
 # 03 — Functions and Scope
 
-> Phase 0 · Python foundation. FastAPI routes, pytest fixtures, Pandas `.apply()`, `lru_cache` for embeddings: all of them are built on the ideas in this file (closures and decorators especially).
-> Running example: a **support-ticket cleaner**.
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I got stuck, with the reason explained.
+> Phase 0 · Python foundation. FastAPI routes, pytest fixtures and Pandas `.apply()` are all built on the ideas in this file (**closures and decorators** especially).
+> All examples are **small and simple** (numbers, fruits, names, marks).
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where beginners get stuck, with the reason explained.
 
 ---
 
@@ -12,10 +12,10 @@
 A **function** is a reusable block of code: it takes inputs (**parameters**), does work, and gives back an output (**return value**). In Python a function is also an **object**: you can store it in a variable, pass it to another function, and return it from a function.
 
 ### 1.2 Important points
-- `def` only **creates** the function. The body runs when you **call** it.
-- `f` is the function itself. `f()` **calls** it.
-- No `return` (or a bare `return`) gives back `None`.
-- `return a, b` returns one **tuple** `(a, b)`.
+- **`def` only creates the function.** The body runs when you **call** it.
+- **`f` is the function itself. `f()` calls it.**
+- **No `return` (or a bare `return`) gives back `None`.**
+- **`return a, b` returns one tuple** `(a, b)`.
 - A parameter is the name in `def f(x)`. An argument is the value in `f(5)`.
 
 ### 1.3 Example
@@ -34,7 +34,7 @@ def clean(text):
     return text.strip().lower()
 
 fix = clean                      # second label on the same function (no brackets)
-print(fix("  Refund NOT received "))     # refund not received
+print(fix("  Apple PIE "))     # apple pie
 ```
 
 ### 1.4 ⚠️ Common confusion: `print` vs `return`
@@ -45,7 +45,7 @@ def clean(text):
 result = clean("  Hello ")               # prints: hello
 print(result)                            # None
 ```
-`print` only **shows** text on the screen. `return` **hands a value back** so the caller can store it, test it or pass it on. A function that only prints returns `None`. Use `return` for logic and `print` only for display.
+`print` only **shows** text on the screen. **`return` hands a value back** so the caller can store it, test it or pass it on. **A function that only prints returns `None`.** Use `return` for logic and `print` only for display.
 
 ---
 
@@ -143,7 +143,7 @@ total(*nums, **opts)             # same as total(1, 2, round_to=1)
 ```
 `*` spreads a list or tuple into separate arguments. `**` spreads a dict into keyword arguments.
 
-**Real project use:** `Model(**data)` builds a Pydantic model from a dict, and wrappers pass `*args, **kwargs` through to another function.
+**Real use:** `Model(**data)` builds a Pydantic model from a dict (later), and wrappers pass `*args, **kwargs` through to another function.
 
 ---
 
@@ -284,14 +284,16 @@ c.__code__.co_freevars            # ('count',)   what it borrows from outside
 c.__closure__[0].cell_contents    # 0   current value (updates as you call c())
 ```
 
-**Real project use:** build a configured function once and reuse it.
+**Real use:** build a configured function once and reuse it.
 ```python
-def make_score_filter(min_score):
-    def keep(result):
-        return result["score"] >= min_score
+def make_min_filter(min_marks):
+    def keep(student):
+        return student["marks"] >= min_marks
     return keep
 
-good = list(filter(make_score_filter(0.8), results))    # keep only strong search matches
+students = [{"name": "A", "marks": 90}, {"name": "B", "marks": 60}]
+good = list(filter(make_min_filter(80), students))
+print(good)                       # [{'name': 'A', 'marks': 90}]
 ```
 
 ---
@@ -302,10 +304,10 @@ good = list(filter(make_score_filter(0.8), results))    # keep only strong searc
 A **decorator** is a function that **takes a function and returns a new function** that wraps it with extra behaviour (timing, logging, a login check, caching). Writing `@name` above a `def` is shorthand:
 ```python
 @timed
-def load_tickets(): ...
+def load_data(): ...
 # is exactly the same as:
-def load_tickets(): ...
-load_tickets = timed(load_tickets)
+def load_data(): ...
+load_data = timed(load_data)
 ```
 
 ### 5.2 Example: time any function
@@ -419,7 +421,7 @@ def repeat(n):                    # outer: receives the argument
 ```
 `@repeat(3)` first calls `repeat(3)`, which returns `decorator`, which is then applied to the function.
 
-**Real project use:** `@app.get("/tickets")` in FastAPI registers your function as a route (it is a decorator that stores your function in a table of routes). Logging, auth checks, retry and caching are usually decorators.
+**Real use:** `@app.get("/items")` in FastAPI registers your function as a route (it is a decorator that stores your function in a table of routes). **Logging, auth checks, retry and caching are usually decorators.**
 
 ---
 
@@ -498,19 +500,19 @@ filter(None, iterable)                   # keeps truthy items
 list(map(...))   list(filter(...))       # needed to see the results
 ```
 ```python
-texts = ["  Refund ", "", "LOGIN issue", "   "]
+texts = ["  Apple ", "", "MANGO pie", "   "]
 
 stripped = map(str.strip, texts)             # a map object, not a list!
-print(list(stripped))                        # ['Refund', '', 'LOGIN issue', '']
+print(list(stripped))                        # ['Apple', '', 'MANGO pie', '']
 print(list(stripped))                        # []   already used up
 
 non_empty = list(filter(None, map(str.strip, texts)))
-print(non_empty)                             # ['Refund', 'LOGIN issue']
+print(non_empty)                             # ['Apple', 'MANGO pie']
 ```
 **Important points:**
-- In Python 3, `map` and `filter` return **lazy iterators**. They compute one item at a time, only when you loop over them or call `list()`.
-- An iterator can be used **once**. After that it is **exhausted** (empty).
-- `filter(None, items)` keeps only **truthy** items (drops `""`, `0`, `None`, `[]`).
+- In Python 3, **`map` and `filter` return lazy iterators**. They compute one item at a time, only when you loop over them or call `list()`.
+- **An iterator can be used once.** After that it is **exhausted** (empty).
+- **`filter(None, items)` keeps only truthy items** (drops `""`, `0`, `None`, `[]`).
 - `map(print, items)` prints nothing, because nothing consumes it. For side effects use a `for` loop.
 - `map` with two iterables passes one item from each and stops at the shortest.
 - The same results with comprehensions: `[t.strip() for t in texts if t.strip()]`. Prefer comprehensions when the logic is new; use `map`/`filter` when a named function already exists.
@@ -525,14 +527,14 @@ reduce(function, iterable, initial_value)      # function(accumulator, item) -> 
 ```python
 from functools import reduce
 
-texts = ["refund", "login issue", "late delivery"]
+texts = ["apple", "banana", "cherry"]
 total_chars = reduce(lambda acc, t: acc + len(t), texts, 0)
-print(total_chars)                           # 6 + 11 + 13 = 30
+print(total_chars)                           # 5 + 6 + 6 = 17
 ```
-Step by step (start value `0`): `0 + 6 = 6` → `6 + 11 = 17` → `17 + 13 = 30`.
+Step by step (start value `0`): `0 + 5 = 5` → `5 + 6 = 11` → `11 + 6 = 17`.
 - The third argument is the **initializer** (the starting value).
-- Empty input **without** an initializer raises `TypeError`. **With** one, it returns the initializer. So always give one if the input might be empty.
-- Prefer built-ins when they exist: `sum`, `math.prod`, `max`, `min`, `all`, `any`, `"".join(...)`. Here `sum(map(len, texts))` does the same job. Use `reduce` only for a custom combining rule.
+- Empty input **without** an initializer raises `TypeError`. **With** one, it returns the initializer. **So always give one if the input might be empty.**
+- **Prefer built-ins when they exist:** `sum`, `math.prod`, `max`, `min`, `all`, `any`, `"".join(...)`. Here `sum(map(len, texts))` does the same job. Use `reduce` only for a custom combining rule.
 
 ### 7.4 `key=` functions (`sorted`, `min`, `max`)
 **Syntax:**
@@ -544,9 +546,10 @@ lst.sort(key=function, reverse=False)
 `key` is called **once per item** to get a sort value. Items are compared by those values, but the **original items** are returned.
 ```python
 words = ["bb", "a", "ccc"]
+players = [{"name": "A", "score": 41}, {"name": "B", "score": 93}]
 sorted(words, key=len)                       # ['a', 'bb', 'ccc']
 max(words, key=len)                          # 'ccc'
-sorted(results, key=lambda r: r["score"], reverse=True)[:3]    # top-3 search results
+sorted(players, key=lambda p: p["score"], reverse=True)[:3]    # top-3 players
 ```
 Sorting is stable (equal keys keep their order). A tuple key sorts by several fields: `key=lambda p: (p.age, p.name)`.
 
@@ -557,7 +560,7 @@ Sorting is stable (equal keys keep their order). A tuple key sorts by several fi
 
 🎯 **Interview:** `map` returns a lazy iterator, not a list. `reduce` needs an import and an initializer for safety. Prefer comprehensions and built-ins.
 
-**Real project use:** Pandas `Series.map()` and `.apply()` pass a function to every value. In RAG: `map(embed, chunks)` to embed every chunk, `filter` to drop results below a score threshold.
+**Real use:** Pandas `Series.map()` and `.apply()` pass a function to every value. Later in AI work: `map(embed, texts)` turns every text into numbers, and `filter` drops results below a score.
 
 ---
 
@@ -572,11 +575,13 @@ new_function = partial(original_function, argument_or_keyword=value)
 ```python
 from functools import partial
 
-def chunk_text(text, size):
-    return [text[i:i + size] for i in range(0, len(text), size)]
+def power(base, exponent):
+    return base ** exponent
 
-chunk_100 = partial(chunk_text, size=100)      # a new function with size fixed
-print(chunk_100("a" * 250)[1][:3])             # 'aaa'
+square = partial(power, exponent=2)            # a new function with exponent fixed to 2
+cube = partial(power, exponent=3)
+print(square(5))                               # 25
+print(cube(2))                                 # 8
 ```
 Use it to adapt a function to something that expects fewer arguments (callbacks, `map`).
 
@@ -595,17 +600,17 @@ my_func.cache_info()           my_func.cache_clear()
 from functools import lru_cache
 
 @lru_cache(maxsize=1000)
-def embed(text):                    # imagine this calls a paid embedding API
-    print("calling the model for:", text)
-    return [float(len(text))]
+def slow_square(n):                 # imagine this is slow, or a paid API call
+    print("calculating", n)
+    return n * n
 
-embed("refund")                     # prints, computes
-embed("refund")                     # instant, no print: served from the cache
-print(embed.cache_info())           # hits=1, misses=1, ...
+slow_square(4)                      # prints "calculating 4", returns 16
+slow_square(4)                      # instant, no print: served from the cache
+print(slow_square.cache_info())     # CacheInfo(hits=1, misses=1, maxsize=1000, currsize=1)
 ```
 **Important points:**
-- The cache is a **dict keyed by the arguments**, so arguments must be **hashable** (a `str` is fine; a `list` raises `TypeError`).
-- Only cache **pure** functions (same input → same output). Caching something that reads the time or a database returns stale answers.
+- The cache is a **dict keyed by the arguments**, so **arguments must be hashable** (a `str` is fine; a `list` raises `TypeError`).
+- **Only cache pure functions** (same input → same output). Caching something that reads the time or a database returns stale answers.
 - Famous example: `fib(n)` without a cache is exponential (about 2ⁿ calls); with `@lru_cache` it is linear (about n).
 - Another common use: `@lru_cache def get_settings(): ...` in FastAPI, so configuration loads once.
 
@@ -632,20 +637,20 @@ print(fact(5))                 # 120
 ```
 Each call gets its own local scope on the **call stack** and waits until the call below it returns.
 
-**Real project use:** the **recursive text splitter** in RAG chunking. Split by paragraphs; if a piece is still too long, split it by lines, then by words, until every piece fits. Simplified version:
+**Real use:** walking through folders inside folders, or reading nested data, is naturally recursive. Example: flatten a list that has lists inside it.
 ```python
-def split_recursive(text, max_len, seps=("\n\n", "\n", " ")):
-    if len(text) <= max_len:                       # base case: it already fits
-        return [text]
-    if not seps:                                   # nothing left to split on: hard cut
-        return [text[i:i + max_len] for i in range(0, len(text), max_len)]
-    pieces = text.split(seps[0])
+def flatten(items):
     out = []
-    for p in pieces:
-        out.extend(split_recursive(p, max_len, seps[1:]))
+    for x in items:
+        if isinstance(x, list):
+            out.extend(flatten(x))      # the function calls itself on the smaller list
+        else:
+            out.append(x)
     return out
+
+print(flatten([1, [2, [3, 4]], 5]))     # [1, 2, 3, 4, 5]
 ```
-(Real splitters also merge small pieces back together; this shows the recursive idea.)
+(Later, text splitters for AI documents use the same idea: split big text, and if a piece is still too big, split that piece again.)
 
 Two more recursion examples:
 ```python
@@ -703,7 +708,7 @@ Pure functions are easy to test, cache and reuse. Keep the core logic pure and p
 
 | Pattern | Template | Used for |
 |---|---|---|
-| **Pure helper** | `def f(x): return ...` (no print, no globals) | Cleaning, scoring, chunking: easy to test. |
+| **Pure helper** | `def f(x): return ...` (no print, no globals) | Cleaning, scoring: **easy to test**. |
 | **Config factory (closure)** | `def make_x(setting): def x(value): ...; return x` | Build a function once with settings, reuse it. |
 | **Decorator** | `def deco(fn): @wraps(fn) def wrapper(*a, **k): ...; return wrapper` | Timing, logging, retry, auth. |
 | **Decorator with argument** | three layers: `outer(arg)` → `decorator(fn)` → `wrapper(...)` | `@retry(3)`. |
@@ -760,7 +765,7 @@ print(flaky())
 ```
 (`try` / `except` is explained in Topic 08. For now: `try` runs the code, `except` runs if it raised an error.)
 
-**Registry decorator** (this is how `@app.get("/tickets")` works inside FastAPI, simplified, verified):
+**Registry decorator** (this is how `@app.get("/items")` works inside FastAPI, simplified, verified):
 ```python
 routes = {}
 
@@ -770,16 +775,16 @@ def route(path):
         return fn              # give the same function back
     return decorator
 
-@route("/tickets")
-def list_tickets():
-    return ["t1", "t2"]
+@route("/items")
+def list_items():
+    return ["a", "b"]
 
 @route("/health")
 def health():
     return "ok"
 
-print(sorted(routes))          # ['/health', '/tickets']
-print(routes["/tickets"]())    # ['t1', 't2']
+print(sorted(routes))          # ['/health', '/items']
+print(routes["/items"]())      # ['a', 'b']
 ```
 
 ---
@@ -787,10 +792,10 @@ print(routes["/tickets"]())    # ['t1', 't2']
 ## 11. Use this when building (project guide)
 
 - **FastAPI:** `@app.get(...)` is a registry decorator. Route functions are plain functions with parameters, so the parameter kinds (defaults, keyword arguments) decide the URL options.
-- **RAG pipeline:** write each step as a small pure function (`clean`, `split`, `embed`, `score`). Use `lru_cache` on `embed`, `partial` or a config factory to fix chunk size, and `sorted(..., key=...)` for top-K.
-- **Pandas:** `df["col"].apply(clean)` and `.map(fn)` take a function. Your `clean` from Topic 03 plugs straight in.
+- **Data and AI pipelines (later):** write each step as a **small pure function** (`clean`, `split`, `score`). Use `lru_cache` for slow steps, `partial` or a config factory to fix settings, and `sorted(..., key=...)` for top-K.
+- **Pandas:** `df["col"].apply(clean)` and `.map(fn)` take a function. Your `clean` function plugs straight in.
 - **Pytest later:** pure functions are the easiest to test. Fixtures and parametrization are built on decorators.
-- **Production code:** timing, logging, retry and auth are decorators, so you write them once.
+- **Production code:** timing, logging, retry and auth are **decorators**, so you write them once.
 
 **Checklist:** does the function **return** (not print) its result? Are mutable defaults avoided? Can I make the core logic pure? Am I looping and building lambdas (late-binding trap)? Do I need `@wraps`?
 
@@ -798,15 +803,15 @@ print(routes["/tickets"]())    # ['t1', 't2']
 
 ## 🧠 Quick Revision
 
-- A function is an **object**. `f` is the function, `f()` calls it. No `return` → `None`. `print` shows, `return` hands back.
+- A function is an **object**. **`f` is the function, `f()` calls it.** No `return` → `None`. `print` shows, **`return` hands back**.
 - Parameters: positional, default, `*args` (tuple), keyword-only, `**kwargs` (dict). Stars in a **call** unpack.
-- **LEGB** lookup. Assigning inside a function makes the name local, so `count += 1` needs `nonlocal` (enclosing function) or `global` (module). Reading needs nothing.
-- **Closure** = inner function + remembered outer variables. `return inner` (the function), not `inner()`.
-- **Decorator**: `@d` above `def f` means `f = d(f)`. The decorator runs once; the wrapper runs on every call. Wrapper pattern: `*args, **kwargs`, call `fn`, `return result`, add `@wraps(fn)`.
-- **Lambda** in a loop captures the **variable**, not the value: use `lambda i=i: i`.
-- `map` transforms, `filter` keeps, `reduce` combines (give an initializer). `map`/`filter` are lazy and one-use: wrap in `list()`. Prefer comprehensions and built-ins (`sum`, `max`, `"".join`).
+- **LEGB** lookup. **Assigning inside a function makes the name local**, so `count += 1` needs `nonlocal` (enclosing function) or `global` (module). Reading needs nothing.
+- **Closure** = inner function + remembered outer variables. **`return inner`** (the function), not `inner()`.
+- **Decorator**: `@d` above `def f` means **`f = d(f)`**. The decorator runs once; the wrapper runs on every call. Wrapper pattern: `*args, **kwargs`, call `fn`, `return result`, add `@wraps(fn)`.
+- **Lambda in a loop captures the variable, not the value**: use `lambda i=i: i`.
+- `map` transforms, `filter` keeps, `reduce` combines (give an initializer). **`map`/`filter` are lazy and one-use**: wrap in `list()`. Prefer comprehensions and built-ins (`sum`, `max`, `"".join`).
 - `key=` is called once per item; `sorted(x, key=..., reverse=True)[:k]` gives top-K.
-- `partial(f, size=100)` pre-fills arguments. `@lru_cache` remembers results: hashable arguments, pure functions only.
-- Recursion needs a base case and a smaller problem each call.
-- Pure function = same input, same output, no side effects.
+- `partial(f, size=100)` pre-fills arguments. **`@lru_cache` remembers results**: hashable arguments, pure functions only.
+- **Recursion needs a base case** and a smaller problem each call.
+- **Pure function** = same input, same output, no side effects.
 - Keyword-only: put `*` before the name. Positional-only: put `/` after the name. `callable(x)` tests if you can call it.

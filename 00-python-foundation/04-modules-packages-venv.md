@@ -1,8 +1,8 @@
 # 04 — Modules, Packages, pip and Virtual Environments
 
-> Phase 0 · Python foundation. Every real project (FastAPI app, RAG pipeline, Pandas job) is many files plus many installed libraries. This file is how they fit together without becoming a mess.
-> Running example: a small package, `textkit`, that cleans and chunks support-ticket text (the same first steps of a RAG pipeline).
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I got stuck, with the reason explained.
+> Phase 0 · Python foundation. Every real project is **many files plus many installed libraries**. This file is how they fit together without becoming a mess.
+> Running example: a small package, `textkit`, that **cleans and cuts text** (simple words, simple examples).
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where beginners get stuck, with the reason explained.
 > Commands are for **Windows PowerShell**.
 
 ---
@@ -24,7 +24,7 @@ A **module** is **one `.py` file**. It holds code (functions, variables, classes
 | `from helpers import hello` | `hello("Ann")` |
 | `from helpers import *` (avoid) | Names get mixed up and it is unclear where they came from. |
 
-- Convention (PEP 8): put imports at the top in three groups, separated by a blank line: standard library, third-party, your own.
+- Convention (PEP 8): **put imports at the top** in three groups, separated by a blank line: standard library, third-party, your own.
 
 **Syntax:**
 ```
@@ -100,7 +100,7 @@ importlib.reload(helpers)
 %load_ext autoreload
 %autoreload 2
 ```
-Also: importing **runs code**, so only import modules you trust. Heavy libraries (Pandas, PyTorch) take time to import, so import them once at the top, not inside loops.
+Also: **importing runs code**, so only import modules you trust. Heavy libraries (Pandas, PyTorch) take time to import, so import them once at the top, not inside loops.
 
 ### 1.5 ⚠️ Common confusion: `import helpers.py`
 ```python
@@ -280,10 +280,10 @@ from .split import split_words, chunk_text
 from textkit import clean_text, split_words, chunk_text
 
 def main():
-    ticket = "  Refund   NOT   received  for order 4412  "
-    cleaned = clean_text(ticket)
+    text = "  Apple   PIE   is   very   GOOD  "
+    cleaned = clean_text(text)
     print(split_words(cleaned))
-    for chunk in chunk_text(cleaned, 12):
+    for chunk in chunk_text(cleaned, 10):
         print(repr(chunk))
 
 if __name__ == "__main__":
@@ -291,15 +291,15 @@ if __name__ == "__main__":
 ```
 Run: `python main.py`. **Result:**
 ```
-['refund', 'not', 'received', 'for', 'order', '4412']
-'refund not r'
-'eceived for '
-'order 4412'
+['apple', 'pie', 'is', 'very', 'good']
+'apple pie '
+'is very go'
+'od'
 ```
-The chunker cuts at exactly 12 characters, so it splits words in the middle. That is the weakness of **fixed-size chunking**. Real RAG chunkers split on sentences or words and add **overlap**. This is what Phases 6 and 7 build.
+The cutter cuts at exactly 10 characters, so it **splits the word "good" in the middle** (`go` / `od`). That is the weakness of **fixed-size cutting**. Later, text splitters for AI cut on sentences or words and add **overlap**.
 
 ### 4.3 ⚠️ Common confusion: `AttributeError: module 'textkit' has no attribute 'clean_text'`
-`import textkit` runs **only `__init__.py`**. It does **not** automatically import the other files in the folder. If `__init__.py` is empty, `textkit.clean_text` does not exist. **Fix:** re-export the names in `__init__.py` (as above). Or import the submodule directly: `from textkit.clean import clean_text`.
+**`import textkit` runs only `__init__.py`.** It does **not** automatically import the other files in the folder. If `__init__.py` is empty, `textkit.clean_text` does not exist. **Fix:** re-export the names in `__init__.py` (as above). Or import the submodule directly: `from textkit.clean import clean_text`.
 
 ### 4.4 Absolute vs relative imports
 **Syntax:**
@@ -402,7 +402,7 @@ requests.__version__               # '2.34.2'
 - **Use `python -m pip ...`**, so pip belongs to the Python you are running.
 - A library often needs other libraries, called **dependencies**. `requests` needs `certifi`, `charset-normalizer`, `idna` and `urllib3`; pip installs them for you.
 - Version rules: `==2.34.2` exact (a **pin**), `>=2.30` at least, `~=2.30` compatible (2.30 or newer, below 3.0).
-- **Security:** installing a package runs code. Install only trusted packages, check the spelling (look-alike names such as `reqeusts` exist), and pin versions.
+- **Security:** **installing a package runs code.** Install only trusted packages, check the spelling (look-alike names such as `reqeusts` exist), and pin versions.
 
 ---
 
@@ -543,7 +543,7 @@ my-project\
     └── test_utils.py
 ```
 - FastAPI projects are packages like this (`app/main.py`, `app/routers/`, `app/models/`).
-- RAG projects split work into modules (`chunking.py`, `embeddings.py`, `retriever.py`) so each part can be tested and replaced.
+- AI projects later split work into modules (`cleaning.py`, `embeddings.py`, `search.py`) so **each part can be tested and replaced**.
 - With a `src\` layout you normally run `pip install -e .` once ("editable": it links your package into the environment so `import app` works anywhere and edits apply at once).
 
 ---
@@ -586,26 +586,25 @@ main.py              # entry point with: if __name__ == "__main__": main()
 
 ## 10. Use this when building (project guide)
 
-Your Customer Support Copilot (RAG) project can start with this layout:
+A small project (for example a **student report** program) can start with this layout:
 ```
-support-copilot\
+student-report\
 ├── .venv\                (not committed)
-├── .env                   (API keys; not committed)
+├── .env                   (secrets; not committed)
 ├── .gitignore
 ├── requirements.txt
 ├── README.md
 ├── src\
-│   └── copilot\
+│   └── report\
 │       ├── __init__.py
-│       ├── cleaning.py    # clean_text (Topic 03/04 textkit)
-│       ├── chunking.py    # split and chunk
-│       ├── embeddings.py  # embed with lru_cache
-│       └── retriever.py   # top-K search
+│       ├── cleaning.py    # clean names and marks
+│       ├── stats.py       # average, highest mark
+│       └── output.py      # save results to a file
 ├── tests\
-└── main.py                # runs the pipeline, guarded by __name__
+└── main.py                # runs everything, guarded by __name__
 ```
-- One file = one job, so you can test and replace each part.
-- Run `pip install -e .` (needs a `pyproject.toml`) so `import copilot` works from anywhere.
+- **One file = one job**, so you can test and replace each part.
+- Run `pip install -e .` (needs a `pyproject.toml`) so `import report` works from anywhere.
 - Install only what you use, pin versions, and commit `requirements.txt`.
 - The same layout works for a FastAPI app: add `routers\` and `models\` inside the package.
 
@@ -615,15 +614,15 @@ support-copilot\
 
 ## 🧠 Quick Revision
 
-- **Module** = one `.py` file. **Package** = folder of modules with `__init__.py`. Never write `.py` in an import.
-- Import runs the file **once** and caches it. After editing, reload or restart the kernel.
-- `__name__` is `"__main__"` only when the file is **run directly**; the guard keeps demo code from running on import.
-- `sys.path` order: script/notebook folder → PYTHONPATH → standard library → site-packages. Not found = `ModuleNotFoundError`. Your own folder comes first, so a file named like a library **shadows** it.
-- `import pkg` runs only `__init__.py`: re-export with `from .module import name`.
-- Relative imports (`.`) only work when the file is **imported** as part of a package. Run `main.py`, never package files (or `python -m pkg.module`).
+- **Module** = one `.py` file. **Package** = folder of modules with `__init__.py`. **Never write `.py` in an import.**
+- **Import runs the file once** and caches it. After editing, reload or restart the kernel.
+- **`__name__` is `"__main__"` only when the file is run directly**; the guard keeps demo code from running on import.
+- `sys.path` order: script/notebook folder → PYTHONPATH → standard library → site-packages. Not found = `ModuleNotFoundError`. **Your own folder comes first, so a file named like a library shadows it.**
+- **`import pkg` runs only `__init__.py`**: re-export with `from .module import name`.
+- **Relative imports (`.`) only work when the file is imported** as part of a package. Run `main.py`, never package files (or `python -m pkg.module`).
 - pip: `python -m pip install / list / show / freeze`, `-r requirements.txt` rebuilds. Dependencies install automatically.
-- venv: `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `deactivate`. One per project. Check with `sys.prefix != sys.base_prefix`.
+- venv: `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `deactivate`. **One per project.** Check with `sys.prefix != sys.base_prefix`.
 - Very new Python may lack wheels: use `--only-binary :all:` or Python 3.12/3.13. Install `ipykernel`, not `jupyter`.
-- Commit `requirements.txt` / `pyproject.toml` and `.gitignore`. **Never** commit `.venv` (huge, rebuildable) or `.env` (secrets).
-- Importing and installing both run code: trust sources, pin versions.
+- Commit `requirements.txt` / `pyproject.toml` and `.gitignore`. **Never commit `.venv`** (huge, rebuildable) **or `.env`** (secrets).
+- Importing and installing both run code: **trust sources, pin versions.**
 - Practice each import form on a standard-library module (`math`, `os.path`) so the syntax becomes automatic.

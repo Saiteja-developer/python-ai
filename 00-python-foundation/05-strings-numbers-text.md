@@ -1,8 +1,8 @@
 # 05 — Strings, Numbers, Text and Control Flow
 
-> Phase 0 · Python foundation. Almost every AI/RAG project starts with text: clean it, classify it, split it, put it into a prompt. This file is the toolbox for that, plus the `if` / loop logic that glues every program together.
-> Running example: **support tickets** (the same data a Customer Support Copilot cleans and classifies).
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I got stuck, with the reason explained.
+> Phase 0 · Python foundation. Almost every AI project starts with **text**: clean it, sort it into groups, split it, put it into a prompt. This file is the toolbox for that, plus the `if` / loop logic that glues every program together.
+> Running example: **short messages** (simple words, simple rules).
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where I got stuck, with the reason explained.
 > How to read each section: Definition → Important points → Syntax → Examples (output in comments).
 
 ---
@@ -50,7 +50,7 @@ int("3.9")          # ValueError: invalid literal for int() with base 10: '3.9'
 float("3")          # 3.0
 str(3) + "1"        # '31'      str(3) is text, so + joins text
 ```
-Text from files and APIs is always `str`. Convert it before maths.
+**Text from files and APIs is always `str`.** Convert it before maths.
 
 ### 1.3 Truthiness: what counts as True or False
 In an `if`, every value is treated as true or false. `bool(x)` shows which. It **always returns `True` or `False`**, never the value itself.
@@ -72,7 +72,7 @@ if not text:
     print("empty")      # empty
 ```
 ⚠️ **Common confusion:** `bool(None)` is `False`. I answered `none` because I thought `bool` gives the value back. `bool(...)` only gives `True` or `False`.
-⚠️ Many bugs come from `"0"` and `[0]` being truthy. Compare with `== 0` or `len(x) == 0` when you mean that.
+⚠️ Many bugs come from **`"0"` and `[0]` being truthy**. Compare with `== 0` or `len(x) == 0` when you mean that.
 
 ---
 
@@ -97,7 +97,7 @@ if not text:
 10 % 2      # 0        remainder 0 means even
 2 ** 10     # 1024
 ```
-⚠️ **Common confusion:** `type(10 / 2)` is `float`, not `int`. `/` **always** returns a float. I answered `int`. Use `//` when you need a whole number (for example, how many chunks fit).
+⚠️ **Common confusion:** `type(10 / 2)` is `float`, not `int`. **`/` always returns a float.** I answered `int`. Use `//` when you need a whole number (for example, how many boxes fit).
 
 Useful built-ins:
 ```python
@@ -131,7 +131,7 @@ Decimal("0.1") + Decimal("0.2")   # Decimal('0.3')
 Decimal(0.1)                      # Decimal('0.1000000000000000055511151231257827021181583404541015625')
                                   # made from a float it copies the float's error: use a string
 ```
-🎯 **Interview:** never compare floats with `==`; use `math.isclose`. Use `Decimal` for money. In AI work this appears when you compare similarity scores or thresholds.
+🎯 **Interview:** **never compare floats with `==`**; use `math.isclose`. Use `Decimal` for money. In AI work this appears when you compare scores or thresholds.
 
 ### 2.3 ⚠️ `round()` uses banker's rounding
 **Syntax:** `round(number)`, `round(number, ndigits)`
@@ -249,13 +249,13 @@ if text.find("refund") != -1:     # only if you also need the position
 ```
 ⚠️ **Common confusion 2: the direction of `in`.** `A in B` asks "is **A inside B**?". The thing you look for goes on the **left**, the text on the **right**.
 ```python
-"refund" in "refund not received"      # True     is the word inside the ticket?
-"refund not received" in "refund"      # False    is the ticket inside the word? (backwards)
+"refund" in "refund not received"      # True     is the word inside the message?
+"refund not received" in "refund"      # False    is the message inside the word? (backwards)
 "" in "refund"                         # True     the empty string is inside EVERY string
 ```
-That last line is a trap. In my assignment I wrote `text in "refund"` (backwards). Every real ticket gave `False` and became `"other"`, and the **empty** tickets gave `True` and became `"billing"`.
+That last line is a trap. In my assignment I wrote `text in "apple"` (backwards). Every real message gave `False` and became `"other"`, and the **empty** messages gave `True` and became `"fruit"`.
 
-⚠️ **Common confusion 3: `==` vs `in`.** `text == "refund"` means the **whole text is exactly** `"refund"`. A real ticket is a sentence, so it never matches. `"refund" in text` means "the word appears somewhere inside". Lowercase the text first (`"Refund"` is not `"refund"`).
+⚠️ **Common confusion 3: `==` vs `in`.** `text == "refund"` means the **whole text is exactly** `"refund"`. A real message is a sentence, so it never matches. `"refund" in text` means "the word appears somewhere inside". Lowercase the text first (`"Refund"` is not `"refund"`).
 
 ### 4.5 Checking: `isdigit`, `isalpha`, `isalnum`, `isspace`
 **Syntax:** `s.isdigit()`, `s.isalpha()`, `s.isalnum()`, `s.isspace()` (all return True/False)
@@ -351,7 +351,7 @@ print(prompt)
 # Customer question: Can I return my shoes after 2 weeks?
 # Answer:
 ```
-In a RAG pipeline, `policy` is the **retrieved chunks** and `question` is what the user typed. The code is identical.
+Later in AI work, `policy` will be text **found by a search** and `question` is what the user typed. The code is identical.
 
 ### 5.4 Raw strings, escapes, triple quotes
 `\n` new line, `\t` tab, `\\` one backslash, `\"` a quote. A **raw string** `r"..."` keeps backslashes as typed.
@@ -565,9 +565,9 @@ for cmd in ["refund", "hello"]:
 
 ---
 
-## 8. Worked example: the ticket cleaner (assignment)
+## 8. Worked example: the message cleaner (assignment)
 
-Task: clean each ticket, skip empty ones, classify, print a numbered line, count per category, print percentages.
+Task: clean each message, **skip empty ones**, put each in a group, print a numbered line, count per group, print percentages.
 ```python
 def clean_text(raw):
     text = raw.strip().lower()
@@ -575,78 +575,76 @@ def clean_text(raw):
     return " ".join(text.split())
 
 def classify(text):
-    if "refund" in text or "charge" in text:        # word on the LEFT of in
-        return "billing"
-    elif "password" in text or "login" in text:
-        return "login"
-    elif "delivery" in text or "late" in text:
-        return "shipping"
+    if "apple" in text or "mango" in text:        # the word goes on the LEFT of in
+        return "fruit"
+    elif "red" in text or "blue" in text:
+        return "color"
     else:
         return "other"
 
-tickets = [
-    "  Order #4412: REFUND not received!!  ",
-    "Cannot reset my PASSWORD   ",
+messages = [
+    "  I like APPLE pie!!  ",
+    "The sky is BLUE   ",
     "",
     "   ",
-    "Charged twice for order #5521 ???",
-    "Late delivery... still waiting",
+    "Red and green apple???",
+    "Hello there",
 ]
 
 skipped = 0
 kept = 0
 counts = {}
-cleaned_tickets = []
+cleaned_messages = []
 
-for raw in tickets:
+for raw in messages:
     cleaned = clean_text(raw)
     if not cleaned:                       # empty text is falsy: skip it
         skipped += 1
         continue
-    kept += 1                             # number only the tickets we keep
-    category = classify(cleaned)
-    counts[category] = counts.get(category, 0) + 1      # dict counter
-    cleaned_tickets.append((category, cleaned))
-    print(f"{kept:02d} | {category:<8} | {cleaned}")
+    kept += 1                             # number only the messages we keep
+    group = classify(cleaned)
+    counts[group] = counts.get(group, 0) + 1      # dict counter
+    cleaned_messages.append((group, cleaned))
+    print(f"{kept:02d} | {group:<6} | {cleaned}")
 
 print("skipped", skipped)
-for category, count in counts.items():
-    print(f"{category}: {count} ({count / kept:.0%})")
+for group, count in counts.items():
+    print(f"{group}: {count} ({count / kept:.0%})")
 
-for category, cleaned in cleaned_tickets:         # for-else search
-    if category == "login":
-        print("first login ticket:", cleaned)
+for group, cleaned in cleaned_messages:         # for-else search
+    if group == "color":
+        print("first color message:", cleaned)
         break
 else:
-    print("no login ticket")
+    print("no color message")
 ```
 **Output:**
 ```
-01 | billing  | order #4412: refund not received
-02 | login    | cannot reset my password
-03 | billing  | charged twice for order #5521
-04 | shipping | late delivery... still waiting
+01 | fruit  | i like apple pie
+02 | color  | the sky is blue
+03 | fruit  | red and green apple
+04 | other  | hello there
 skipped 2
-billing: 2 (50%)
-login: 1 (25%)
-shipping: 1 (25%)
-first login ticket: cannot reset my password
+fruit: 2 (50%)
+color: 1 (25%)
+other: 1 (25%)
+first color message: the sky is blue
 ```
 
 ### Mistakes in my first attempt, and why
-1. **`text in "refund"` (backwards).** See 4.4. All real tickets became `"other"`, and empty tickets became `"billing"` (the empty string is inside every string). Write `"refund" in text`.
-2. **Counting `"other"` as skipped.** Skipping is for **empty** tickets, and the test for empty is truthiness: `if not cleaned:`. `"other"` is a real category and must be counted. My `skipped` showed 4 instead of 2.
-3. **Variable named `str`.** It hides Python's built-in `str` (the name-shadowing problem from Topic 04). After `str = "billing"`, calling `str(5)` fails:
+1. **`text in "apple"` (backwards).** See 4.4. All real messages became `"other"`, and empty messages became `"fruit"` (the empty string is inside every string). **Write `"apple" in text`.**
+2. **Counting `"other"` as skipped.** Skipping is for **empty** messages, and the test for empty is truthiness: `if not cleaned:`. `"other"` is a real group and must be counted. My `skipped` number came out too big.
+3. **Variable named `str`.** It hides Python's built-in `str` (the name-shadowing problem from Topic 04). After `str = "fruit"`, calling `str(5)` fails:
    ```python
-   str = "billing"
+   str = "fruit"
    str(5)       # TypeError: 'str' object is not callable
    ```
-   Never name a variable `str`, `list`, `dict`, `type`, `max`, `sum`, `id`. Use `category`.
-4. **Numbering every ticket.** My `total` went up for every ticket, including skipped ones, and its name was misleading. Number only the **kept** ones (`kept`). Name variables by what they hold.
-5. **Four separate counters** (`billing`, `login`, `shipped`...). A new category needs a new variable and a new `elif`. One **dict** (`counts[category] = counts.get(category, 0) + 1`) handles any category.
-6. **Alignment and percentage were missing.** `{category:<8}` aligns the columns and `{count / kept:.0%}` makes a percentage (section 5.2).
+   **Never name a variable `str`, `list`, `dict`, `type`, `max`, `sum`, `id`.** Use `group`.
+4. **Numbering every message.** My `total` went up for every message, including skipped ones, and its name was misleading. Number only the **kept** ones (`kept`). Name variables by what they hold.
+5. **Separate counters** (`fruit_count`, `color_count`...). A new group needs a new variable and a new `elif`. **One dict** (`counts[group] = counts.get(group, 0) + 1`) handles any group.
+6. **Alignment and percentage were missing.** `{group:<6}` aligns the columns and `{count / kept:.0%}` makes a percentage (section 5.2).
 
-What was already right: `clean_text` was correct, written step by step, and the `{total:02d}` format and the `if / elif` structure were good.
+What was already right: `clean_text` was correct, written step by step, and the `{kept:02d}` format and the `if / elif` structure were good.
 
 ---
 
@@ -654,34 +652,33 @@ What was already right: `clean_text` was correct, written step by step, and the 
 
 | Pattern | Template | Used for |
 |---|---|---|
-| **Cleaning pipeline** | `strip` → `lower` → remove characters → `" ".join(text.split())` | Preparing text for chunking and embedding. |
+| **Cleaning pipeline** | `strip` → `lower` → remove characters → `" ".join(text.split())` | Getting text ready for any later step. |
 | **Skip empty** | `if not cleaned: continue` | Dropping blank rows. |
-| **Keyword rule** | `if "word" in text or "word2" in text: return "category"` | Simple classifiers and routing. |
-| **Rules table** | `RULES = [("billing", ["refund", "charge"]), ...]` with a loop | Many categories without many `elif`s. |
+| **Keyword rule** | `if "word" in text or "word2" in text: return "group"` | Simple sorting of text into groups. |
+| **Rules table** | `RULES = [("fruit", ["apple", "mango"]), ...]` with a loop | Many groups without many `elif`s. |
 | **Count with a dict** | `counts[key] = counts.get(key, 0) + 1` | Counting (or use `Counter`, Topic 02). |
 | **Search with for-else** | `for ...: if found: ...; break` / `else: not found` | "Find the first match, or say none". |
 | **Default with `or`** | `value = given or "default"` | Fallback text (careful with `0`). |
-| **Prompt template** | triple-quoted f-string with `{context}` and `{question}` | Building LLM prompts. |
+| **Prompt template** | triple-quoted f-string with `{context}` and `{question}` | Building prompts for an LLM later. |
 | **Normalize first** | `unicodedata.normalize("NFC", text)` then lowercase | Matching text that looks the same. |
 
 **Rules table** (verified; the same classifier with data instead of repeated `elif`):
 ```python
 RULES = [
-    ("billing",  ["refund", "charge"]),
-    ("login",    ["password", "login"]),
-    ("shipping", ["delivery", "late"]),
+    ("fruit", ["apple", "mango"]),
+    ("color", ["red", "blue"]),
 ]
 
 def classify(text):
-    for category, words in RULES:
+    for group, words in RULES:
         if any(w in text for w in words):      # any(...) = is at least one word inside?
-            return category
+            return group
     return "other"
 
-classify("cannot reset my password")    # 'login'
-classify("hello")                       # 'other'
+classify("the sky is blue")    # 'color'
+classify("hello")              # 'other'
 ```
-To add a category, add one line to `RULES`.
+**To add a group, add one line to `RULES`.**
 
 **Structure to remember (a text-processing function):**
 ```
@@ -696,12 +693,12 @@ def process(raw):
 
 ## 10. Use this when building (project guide)
 
-- **RAG ingestion:** every document goes through the cleaning pipeline before chunking. Normalize Unicode, strip, collapse whitespace, drop empty chunks (`if not chunk: continue`).
-- **Prompt building:** the final prompt is a triple-quoted f-string with the retrieved chunks and the question. Check it with `print(prompt)` before sending it.
-- **Sizes:** characters, bytes and tokens are three different counts. Chunk size in characters is fine to start with; API limits use tokens.
+- **Before any AI step, clean the text:** normalize Unicode, strip, collapse whitespace, drop empty pieces (`if not piece: continue`).
+- **Prompt building:** the final prompt is a triple-quoted f-string with the found text and the question. **Check it with `print(prompt)`** before sending it.
+- **Sizes:** characters, bytes and tokens are **three different counts**. Characters are fine to start with; API limits use tokens.
 - **Scores and thresholds:** compare floats with `math.isclose` or with `>=`/`<=` rather than `==`. Format scores for logs with `f"{score:.3f}"`.
 - **Money or exact decimals:** use `Decimal("...")`, never `float`.
-- **Routing and rules:** keyword rules (`in`) are a good first classifier and a baseline to beat later with embeddings or an LLM.
+- **Rules:** keyword rules (`in`) are a good first sorter and a baseline to beat later with better methods.
 - **Files:** always `open(path, encoding="utf-8")` (Topic 08).
 
 **Checklist for any text function:** Did I store the result of each string method (`s = s.strip()`)? Is the search word on the **left** of `in`? Did I lowercase before comparing? Did I handle empty text? Is the `else` lined up with the `for` or the `if` I meant? Did I avoid names like `str`, `list`, `max`?
@@ -711,20 +708,20 @@ def process(raw):
 ## 🧠 Quick Revision
 
 - Types: `int`, `float`, `str`, `bool`, `None`. `type()`, `isinstance()`. `int("3.9")` fails; `int(3.9)` cuts to 3.
-- Falsy: `0`, `0.0`, `""`, `[]`, `{}`, `set()`, `None`, `False`. `"0"` and `[0]` are truthy. `bool(...)` gives only `True`/`False`.
-- `/` always gives a float. `//` rounds down (`-7 // 2` is `-4`). `%` remainder. `**` power.
-- Floats are inexact: use `math.isclose`; use `Decimal("...")` for money.
-- `round(2.5)` is 2 and `round(3.5)` is 4 (ties go to even).
-- Strings are **immutable**: methods return a new string, so write `s = s.strip()`.
+- **Falsy:** `0`, `0.0`, `""`, `[]`, `{}`, `set()`, `None`, `False`. `"0"` and `[0]` are truthy. **`bool(...)` gives only `True`/`False`.**
+- **`/` always gives a float.** `//` rounds down (`-7 // 2` is `-4`). `%` remainder. `**` power.
+- **Floats are inexact:** use `math.isclose`; use `Decimal("...")` for money.
+- `round(2.5)` is 2 and `round(3.5)` is 4 (**ties go to even**).
+- **Strings are immutable:** methods return a new string, so write `s = s.strip()`.
 - `split()` (no argument) splits on any whitespace; `"-".join(list)` glues; `" ".join(s.split())` collapses spaces.
-- `find` returns a position or `-1` (not True/False). For "is it inside?" use `"word" in text`, with the word on the **left**. `""` is inside every string.
-- `==` means exactly equal, `in` means contained.
-- f-string: `f"{value:,.2f}"`, `f"{x:.1%}"`, `f"{n:05d}"`, `f"{s:<8}"`, `f"{n=}"`. Triple-quoted f-strings build prompts; no `f` means no replacement.
+- **`find` returns a position or `-1`** (not True/False). For "is it inside?" use `"word" in text`, with the word on the **left**. `""` is inside every string.
+- **`==` means exactly equal, `in` means contained.**
+- f-string: `f"{value:,.2f}"`, `f"{x:.1%}"`, `f"{n:05d}"`, `f"{s:<8}"`, `f"{n=}"`. **No `f` means no replacement.**
 - `r"..."` raw strings for Windows paths and regex.
 - `str` = text, `bytes` = raw. `encode` / `decode` with `"utf-8"`. Characters, bytes and tokens differ. Wrong decoding gives mojibake. Normalize with `unicodedata.normalize("NFC", text)`.
 - `if / elif / else` runs the first true branch. `for` + `range(start, stop, step)` (stop excluded). `break`, `continue`.
-- `for ... else`: `else` lined up with `for` runs only if there was no `break`.
+- **`for ... else`: `else` lined up with `for` runs only if there was no `break`.**
 - `a or b` returns the first truthy value; `x or "default"`. Careful with `0`.
 - `match` compares whole values. Use `in` to search inside text.
-- Never name a variable `str`, `list`, `dict`, `max`, `sum`, `type`, `id`.
+- **Never name a variable `str`, `list`, `dict`, `max`, `sum`, `type`, `id`.**
 - Count with `counts[key] = counts.get(key, 0) + 1`. Rules table + `any(...)` replaces long `elif` chains.

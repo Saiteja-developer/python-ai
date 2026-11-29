@@ -1,8 +1,8 @@
 # 02 — Collections and Pythonic Loops
 
-> Phase 0 · Python foundation. Collections are how you hold tickets, chunks, embeddings and metadata. Choosing the right one decides speed and clarity.
-> Running example: **support tickets**.
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where I got stuck, with the reason explained.
+> Phase 0 · Python foundation. Collections are how you **hold many values together** (marks, names, records, later embeddings). Choosing the right one decides **speed and clarity**.
+> All examples are **small and simple** (numbers, fruits, names, marks).
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where beginners get stuck, with the reason explained.
 
 ---
 
@@ -28,9 +28,9 @@ A **collection** holds many objects in one place. Python has four main ones: **l
 | `set` | A bag of unique items. | No | Yes | Not allowed |
 
 ### 1.3 Important points
-- **list** = dynamic array. Index and `append` are fast (O(1)). Searching with `in` is slow (O(n)).
+- **list** = dynamic array. Index and `append` are fast (O(1)). **Searching with `in` is slow (O(n)).**
 - **dict and set** are **hash tables**: lookup, insert and `in` are fast (O(1) on average).
-- Dict keys and set items must be **hashable**.
+- **Dict keys and set items must be hashable.**
 
 ### 1.4 ⚠️ Common confusion: what does "hashable" mean?
 Python finds a dict key by computing its **hash** (a number from its content) and jumping straight to that slot. That only works if the hash **never changes**. A list can change, so its hash could change after you store it, and the dict would never find it again.
@@ -41,7 +41,7 @@ d = {(1, 2): "x"}          # works: a tuple of numbers can't change
 **Rule:** keys must be immutable: `str`, `int`, `tuple` of immutables.
 
 ### 1.5 ⚠️ Common confusion: why is `in` faster on a set?
-Question: you have 1 million ticket ids and must check 10,000 others against them.
+Question: you have 1 million student ids and must check 10,000 other ids against them.
 - **list:** `x in my_list` checks items one by one. Up to 1,000,000 checks **per lookup**, about 10 billion in total.
 - **set:** hash `x`, jump to its slot. About 10,000 steps in total.
 ```python
@@ -136,10 +136,12 @@ x.extend("ab")         # [1, 2, 3, 'a', 'b']   extend takes ANY iterable (a stri
 | `d1 \| d2` | Merged dict (Python 3.9+). |
 
 ```python
-ticket = {"id": 101, "text": "Refund not received"}
-ticket.get("priority", "normal")        # 'normal'  (no KeyError)
-for key, value in ticket.items():
+student = {"id": 101, "name": "Asha"}
+student.get("city", "unknown")          # 'unknown'  (no KeyError)
+for key, value in student.items():
     print(key, value)
+# id 101
+# name Asha
 ```
 🎯 **Interview:** `d[key]` raises `KeyError` if missing. `d.get(key, default)` doesn't, and doesn't insert anything.
 
@@ -212,12 +214,12 @@ sorted(a.items(), key=lambda kv: kv[1], reverse=True)   # [('y', 2), ('x', 1)]  
 | `a \| b`, `a & b`, `a - b`, `a ^ b` | Union, intersection, difference, in-exactly-one. |
 
 ```python
-today = {"billing", "login"}
-yesterday = {"login", "shipping"}
-print(today & yesterday)       # {'login'}
-print(today - yesterday)       # {'billing'}
+monday = {"apple", "mango"}
+tuesday = {"mango", "grape"}
+print(monday & tuesday)        # {'mango'}    in both days
+print(monday - tuesday)        # {'apple'}    only on Monday
 ```
-**Real use:** remove duplicate tickets with `set(ids)`, check "have I seen this chunk before?".
+**Real use:** remove duplicate ids with `set(ids)`, or check "**have I seen this value before?**".
 
 **Syntax:**
 ```
@@ -381,15 +383,15 @@ The `if` decides **which items to keep**. The part **before** `for` decides **wh
 
 ### 4.3 More examples
 ```python
-texts = ["  Refund  ", "", "Login issue"]
-cleaned = [t.strip().lower() for t in texts if t.strip()]    # ['refund', 'login issue']
+texts = ["  Apple  ", "", "Mango"]
+cleaned = [t.strip().lower() for t in texts if t.strip()]    # ['apple', 'mango']
 lengths = {t: len(t) for t in cleaned}                        # dict comprehension
 unique_first = {t[0] for t in cleaned}                        # set comprehension
 total = sum(len(t) for t in cleaned)                          # generator expression (no list built)
 ```
 **Important points:**
 - A **generator expression** (round brackets) produces items one at a time and saves memory.
-- If a comprehension becomes long or nested, use a normal loop instead.
+- If a comprehension becomes long or nested, **use a normal loop instead.**
 
 **Syntax:**
 ```
@@ -500,28 +502,28 @@ It is part of Python's standard library. It has special containers that save you
 ```python
 from collections import defaultdict
 
-tickets = [(101, "billing"), (102, "login"), (103, "billing")]
-by_category = defaultdict(list)
-for ticket_id, category in tickets:
-    by_category[category].append(ticket_id)
+students = [(101, "A"), (102, "B"), (103, "A")]      # (id, class)
+by_class = defaultdict(list)
+for student_id, cls in students:
+    by_class[cls].append(student_id)
 
-print(dict(by_category))        # {'billing': [101, 103], 'login': [102]}
+print(dict(by_class))           # {'A': [101, 103], 'B': [102]}
 ```
 **Important points:**
-- Write `defaultdict(list)`, not `defaultdict([])`. The argument is a function, not a value.
-- **Just reading a missing key creates it.** Use `in` or `.get()` if you don't want that.
-- Without it you would write `if category not in d: d[category] = []` every time.
+- Write `defaultdict(list)`, **not** `defaultdict([])`. The argument is a function, not a value.
+- **Just reading a missing key creates it.** Use `in` or `.get()` if you do not want that.
+- Without it you would write `if cls not in d: d[cls] = []` every time.
 
 ### 6.2 Counter: count things
 **Definition:** a dict built for counting. Keys are items, values are counts.
 ```python
 from collections import Counter
 
-categories = ["billing", "login", "billing", "shipping", "login", "billing"]
-c = Counter(categories)
-print(c)                      # Counter({'billing': 3, 'login': 2, 'shipping': 1})
-print(c.most_common(2))       # [('billing', 3), ('login', 2)]
-print(c["refund"])            # 0   (a missing key gives 0 and is NOT inserted)
+fruits = ["apple", "mango", "apple", "grape", "mango", "apple"]
+c = Counter(fruits)
+print(c)                      # Counter({'apple': 3, 'mango': 2, 'grape': 1})
+print(c.most_common(2))       # [('apple', 3), ('mango', 2)]
+print(c["kiwi"])              # 0   (a missing key gives 0 and is NOT inserted)
 ```
 | Counter feature | What it does |
 |---|---|
@@ -547,9 +549,9 @@ recent.popleft()                 # remove from the left in O(1) (a list's pop(0)
 ```python
 from collections import namedtuple
 
-Ticket = namedtuple("Ticket", ["id", "category"])
-t = Ticket(101, "billing")
-print(t.category, t[0])          # billing 101
+Student = namedtuple("Student", ["id", "name"])
+t = Student(101, "Asha")
+print(t.name, t[0])              # Asha 101
 ```
 Use it for small read-only records. For records with defaults, hints and validation, use a `dataclass` (Topic 08).
 
@@ -623,68 +625,71 @@ t.id = 5                     # AttributeError: can't set attribute   (it is read
 
 ---
 
-## 7. Real use: top-K results (sorting with `key=`)
+## 7. Top-K (sorting with `key=`)
 ```python
-results = [{"id": 1, "score": 0.41}, {"id": 2, "score": 0.93}, {"id": 3, "score": 0.77}]
-top2 = sorted(results, key=lambda r: r["score"], reverse=True)[:2]
-print([r["id"] for r in top2])   # [2, 3]
+players = [{"name": "A", "score": 41}, {"name": "B", "score": 93}, {"name": "C", "score": 77}]
+top2 = sorted(players, key=lambda p: p["score"], reverse=True)[:2]
+print([p["name"] for p in top2])   # ['B', 'C']
 ```
-`key` is a function called **once per item** to get the value to sort by. This is exactly how a search engine returns the top-K chunks.
+**`key` is a function called once per item** to get the value to sort by. This is how a search returns the best K results.
 
 ---
 
 ## 8. Gotchas
-- Don't modify a list or dict **while looping over it**. Loop over a copy: `for x in list(items):`.
-- `d[key]` on a missing key raises `KeyError`. Use `.get()` or `defaultdict`.
-- A set has **no order**. Don't rely on it.
-- `nums = nums.sort()` sets `nums` to `None`.
+- **Don't modify a list or dict while looping over it.** Loop over a copy: `for x in list(items):`.
+- `d[key]` on a missing key **raises `KeyError`**. Use `.get()` or `defaultdict`.
+- A set has **no order**. Do not rely on it.
+- **`nums = nums.sort()` sets `nums` to `None`.**
 
 ---
 
 ## 9. Patterns to remember
 
-Sample data used below (support tickets):
+Sample data used below (a list of student records):
 ```python
-tickets = [
-    {"id": 101, "category": "billing",  "text": "Refund not received",   "score": 0.91},
-    {"id": 102, "category": "login",    "text": "Cannot reset password", "score": 0.75},
-    {"id": 103, "category": "billing",  "text": "Charged twice",         "score": 0.88},
-    {"id": 101, "category": "billing",  "text": "Refund not received",   "score": 0.91},
-    {"id": 104, "category": "shipping", "text": "Late delivery",         "score": 0.40},
+students = [
+    {"id": 1, "cls": "A", "name": "Asha",  "marks": 91},
+    {"id": 2, "cls": "B", "name": "Ravi",  "marks": 75},
+    {"id": 3, "cls": "A", "name": "Mina",  "marks": 88},
+    {"id": 1, "cls": "A", "name": "Asha",  "marks": 91},   # a duplicate row
+    {"id": 4, "cls": "C", "name": "Kiran", "marks": 40},
 ]
 ```
-| Pattern | Template | Result on the tickets |
+| Pattern | Template | Result on the students |
 |---|---|---|
-| **Count** | `Counter(x["key"] for x in items)` | `Counter({'billing': 3, 'login': 1, 'shipping': 1})` |
-| **Group** | `d = defaultdict(list)` then `d[x["key"]].append(x["id"])` | `{'billing': [101, 103, 101], 'login': [102], 'shipping': [104]}` |
-| **Remove duplicates, keep order** | `list(dict.fromkeys(items))` | `[101, 102, 103, 104]` (from the ids) |
-| **Lookup by id** | `{x["id"]: x for x in items}` | `idx[103]["text"]` gives `'Charged twice'` |
-| **Top-K** | `sorted(items, key=lambda x: x["score"], reverse=True)[:k]` | ids `[101, 101, 103]` |
-| **Find duplicates** | keep a `seen = set()`; if `x in seen`, it is a duplicate | `[101]` |
-| **Batch (chunk a list)** | `[items[i:i+n] for i in range(0, len(items), n)]` | `[[0,1,2],[3,4,5],[6]]` for `range(7)`, n=3 |
+| **Count** | `Counter(x["key"] for x in items)` | `Counter({'A': 3, 'B': 1, 'C': 1})` |
+| **Group** | `d = defaultdict(list)` then `d[x["key"]].append(x["id"])` | `{'A': [1, 3, 1], 'B': [2], 'C': [4]}` |
+| **Remove duplicates, keep order** | `list(dict.fromkeys(items))` | `[1, 2, 3, 4]` (from the ids) |
+| **Lookup by id** | `{x["id"]: x for x in items}` | `idx[3]["name"]` gives `'Mina'` |
+| **Top-K** | `sorted(items, key=lambda x: x["marks"], reverse=True)[:k]` | ids `[1, 1, 3]` |
+| **Find duplicates** | keep a `seen = set()`; if `x in seen`, it is a duplicate | `[1]` |
+| **Batch (split a list)** | `[items[i:i+n] for i in range(0, len(items), n)]` | `[[0,1,2],[3,4,5],[6]]` for `range(7)`, n=3 |
 | **Sliding window** | `w = deque(maxlen=3)` then `w.append(x)` | keeps only the last 3 values |
 
 ```python
 from collections import Counter, defaultdict, deque
 
-Counter(t["category"] for t in tickets)           # Counter({'billing': 3, 'login': 1, 'shipping': 1})
+Counter(s["cls"] for s in students)               # Counter({'A': 3, 'B': 1, 'C': 1})
 
 by = defaultdict(list)
-for t in tickets:
-    by[t["category"]].append(t["id"])
-dict(by)                                          # {'billing': [101, 103, 101], 'login': [102], 'shipping': [104]}
+for s in students:
+    by[s["cls"]].append(s["id"])
+dict(by)                                          # {'A': [1, 3, 1], 'B': [2], 'C': [4]}
 
-list(dict.fromkeys(t["id"] for t in tickets))     # [101, 102, 103, 104]
+list(dict.fromkeys(s["id"] for s in students))    # [1, 2, 3, 4]
 
-idx = {t["id"]: t for t in tickets}
-idx[103]["text"]                                  # 'Charged twice'
+idx = {s["id"]: s for s in students}
+idx[3]["name"]                                    # 'Mina'
+
+top3 = sorted(students, key=lambda s: s["marks"], reverse=True)[:3]
+[s["id"] for s in top3]                           # [1, 1, 3]
 
 seen, dups = set(), []
-for t in tickets:
-    if t["id"] in seen:
-        dups.append(t["id"])
-    seen.add(t["id"])
-dups                                              # [101]
+for s in students:
+    if s["id"] in seen:
+        dups.append(s["id"])
+    seen.add(s["id"])
+dups                                              # [1]
 
 items = list(range(7))
 [items[i:i + 3] for i in range(0, len(items), 3)] # [[0, 1, 2], [3, 4, 5], [6]]
@@ -694,7 +699,7 @@ for x in [1, 2, 3, 4]:
     w.append(x)
 list(w), sum(w) / len(w)                          # ([2, 3, 4], 3.0)
 ```
-`dict.fromkeys(items)` works as "remove duplicates and keep order" because dict keys are unique and a dict remembers insertion order. (`set(items)` removes duplicates but loses the order.)
+**`dict.fromkeys(items)` removes duplicates and keeps order**, because dict keys are unique and a dict remembers insertion order. (`set(items)` removes duplicates but **loses the order**.)
 
 **Choosing the container (decision list):**
 1. Need order and changes? **list**.
@@ -707,26 +712,26 @@ list(w), sum(w) / len(w)                          # ([2, 3, 4], 3.0)
 
 ## 10. Use this when building (project guide)
 
-- **Ticket and chunk data** is almost always a **list of dicts**. The patterns above (count, group, dedupe, lookup, top-K, batch) cover most cleaning and analysis steps.
-- **RAG retrieval:** the result list from a vector search is `[{"id":..., "score":...}, ...]`. Top-K is `sorted(..., key=..., reverse=True)[:k]`. A `{id: chunk}` lookup dict turns ids back into text instantly.
-- **Embedding in batches:** APIs take limited input per call. Use the **batch** pattern to send 100 texts at a time.
-- **Dedupe before embedding** saves cost: embed each unique text once.
-- **Pandas later:** `df["category"].value_counts()` is `Counter`, `df.groupby("category")` is `defaultdict(list)`. You are learning the same ideas first.
+- **Data is almost always a list of dicts** (like `students` above). The patterns in section 9 (count, group, dedupe, lookup, top-K, batch) cover most cleaning and counting jobs.
+- **Top-K:** sort by a score and slice `[:k]`. A `{id: record}` dict turns an id back into its record instantly.
+- **Batches:** many APIs accept limited input per call, so send 100 items at a time with the **batch** pattern.
+- **Remove duplicates before slow or costly work** (like embeddings later): process each unique item once.
+- **Pandas later:** `df["cls"].value_counts()` is `Counter`, and `df.groupby("cls")` is `defaultdict(list)`. You are learning the same ideas first.
 
-**Checklist:** choose the container by the job (decision list). Never modify a collection while looping over it. Convert a list to a set before repeated `in` checks. Use `strict=True` in `zip` when the lengths must match.
+**Checklist:** choose the container by the job. **Never modify a collection while looping over it.** Convert a list to a set before repeated `in` checks. Use `strict=True` in `zip` when the lengths must match.
 
 ---
 
 ## 🧠 Quick Revision
 
-- list = ordered, changeable. tuple = fixed record. dict = key→value, O(1). set = unique items, O(1).
-- Dict keys and set items must be **hashable** (immutable). A list can't be a key.
-- `x in set` is O(1); `x in list` is O(n). Convert to a set for repeated checks.
-- `append` adds one item, `extend` adds many. `sort()` returns `None`, `sorted()` returns a new list.
+- **list** = ordered, changeable. **tuple** = fixed record. **dict** = key→value, O(1). **set** = unique items, O(1).
+- **Dict keys and set items must be hashable** (immutable). A list cannot be a key.
+- **`x in set` is O(1); `x in list` is O(n).** Convert to a set for repeated checks.
+- **`append` adds one item, `extend` adds many.** `sort()` returns `None`, `sorted()` returns a new list.
 - Comprehension: `[what_to_store for item in iterable if which_to_keep]`.
-- `zip` drops extras silently. Use `strict=True` or `zip_longest`.
-- `*middle` in unpacking is always a list.
+- **`zip` drops extras silently.** Use `strict=True` or `zip_longest`.
+- `*middle` in unpacking is **always a list**.
 - `defaultdict(list)` to group, `defaultdict(int)` to sum, `Counter` to count (and `most_common`).
 - `deque` for queues and last-N windows.
-- `any(...)` = at least one true, `all(...)` = every one true. `{**a, **b}` or `a | b` merges dicts. `set()` is the empty set (`{}` is a dict).
+- `any(...)` = at least one true, `all(...)` = every one true. `{**a, **b}` or `a | b` merges dicts. **`set()` is the empty set** (`{}` is a dict).
 - `sorted(items, key=..., reverse=True)[:k]` gives top-K.

@@ -1,8 +1,8 @@
 # 07 — Iterators and Generators
 
-> Phase 0 · Python foundation. Embeddings of a million chunks do not fit in a list in memory, and an LLM sends its answer **piece by piece** (streaming). Both use iterators and generators. This file also explains what a `for` loop really does, which makes every later topic (files, Pandas, FastAPI streaming) easier.
-> Running example: **support tickets, log lines, chunks and embedding batches**.
-> `🎯 Interview:` marks a point worth remembering for interviews. `⚠️ Common confusion:` marks a place where people get stuck, with the reason explained.
+> Phase 0 · Python foundation. A huge amount of data does not fit in a list in memory, and an LLM sends its answer **piece by piece** (streaming). Both use **iterators and generators**. This file also explains what a `for` loop really does, which makes every later topic (files, Pandas, FastAPI streaming) easier.
+> Running example: **small numbers, fruits and short messages**.
+> `🎯 Interview:` = a point worth remembering for interviews. `⚠️ Common confusion:` = a place where people get stuck, with the reason explained.
 > Each section follows: Definition → Important points → Syntax → Examples (output in comments). All code in this file was run (Python 3.13); `itertools.batched` needs Python 3.12 or newer, and you have 3.15.
 > The assignment with full answers is at the very end.
 
@@ -63,8 +63,8 @@ while True:
     print(x, end=" ")            # a b c
 ```
 ### 2.2 Important points
-- Every `for`, comprehension, `list(...)`, `sum(...)`, `max(...)`, `in` and unpacking uses this same protocol.
-- `StopIteration` is not an error you see in a `for` loop. It is the **signal** that the loop is finished.
+- **Every `for`, comprehension, `list(...)`, `sum(...)`, `max(...)`, `in` and unpacking uses this same protocol.**
+- **`StopIteration` is not an error you see in a `for` loop.** It is the **signal** that the loop is finished.
 - Java comparison: it is the same as `while (it.hasNext()) { x = it.next(); ... }`, except Python signals the end with an exception.
 🎯 **Interview:** explain how a `for` loop works internally (`iter()`, `next()`, `StopIteration`).
 
@@ -188,15 +188,15 @@ list(c), list(c)                      # ([3, 2, 1], [])    iterator: one use
 ### 6.3 Example: an iterable class (reusable)
 Let `__iter__` return a **fresh** iterator each time (Java: `Iterable.iterator()`).
 ```python
-class Tickets:
+class Basket:
     def __init__(self, items):
         self.items = items
 
     def __iter__(self):
         return iter(self.items)        # a new iterator every time
 
-t = Tickets(["t1", "t2"])
-list(t), list(t)                       # (['t1', 't2'], ['t1', 't2'])    loopable many times
+b = Basket(["apple", "mango"])
+list(b), list(b)                       # (['apple', 'mango'], ['apple', 'mango'])    loopable many times
 ```
 **Rule:** an **iterator class** has `__iter__` (returns `self`) and `__next__` (one use). An **iterable class** has only `__iter__`, returning a new iterator (reusable). Writing these by hand is rare, because generators (section 8) do the same in a few lines.
 
@@ -213,7 +213,7 @@ sys.getsizeof(range(10**9))             # 48      a range of a billion numbers i
 sys.getsizeof(list(range(1000)))        # 8056    a list of only 1,000 numbers is already 8 KB
 ```
 (The exact bytes depend on your Python version and computer; the idea matters.) A list of 10**9 numbers would need many gigabytes.
-**AI example:** `[embed(c) for c in chunks]` builds all vectors in memory first. A lazy loop embeds and saves a few at a time.
+**Later in AI work:** `[convert(x) for x in huge_data]` builds everything in memory first. A lazy loop converts and saves a few at a time.
 🎯 **Interview:** lazy vs eager evaluation, and why generators save memory.
 
 ---
@@ -558,11 +558,11 @@ list(batched(range(7), 3))      # [(0, 1, 2), (3, 4, 5), (6,)]     the last batc
 groupby(iterable, key=None)       # groups only NEIGHBOURING equal items
 ```
 ```python
-for k, grp in groupby(sorted(["billing", "login", "billing", "shipping", "login"])):
+for k, grp in groupby(sorted(["apple", "mango", "apple", "grape", "mango"])):
     print(k, list(grp))
-# billing ['billing', 'billing']
-# login ['login', 'login']
-# shipping ['shipping']
+# apple ['apple', 'apple']
+# grape ['grape']
+# mango ['mango', 'mango']
 
 words = ["apple", "avocado", "banana", "blueberry", "cherry"]
 for k, grp in groupby(words, key=lambda w: w[0]):       # group by first letter
@@ -573,7 +573,7 @@ for k, grp in groupby(words, key=lambda w: w[0]):       # group by first letter
 
 [(k, len(list(g))) for k, g in groupby("aabbb")]        # [('a', 2), ('b', 3)]     counting runs
 ```
-⚠️ **Common confusion:** `groupby` groups only **neighbours**. If the equal items are not next to each other, you get several groups for the same key. **Sort first** (as the first example does) or use `defaultdict(list)` (Topic 02).
+⚠️ **Common confusion:** **`groupby` groups only neighbours.** If the equal items are not next to each other, you get several groups for the same key. **Sort first** (as the first example does) or use `defaultdict(list)` (Topic 02).
 
 **Copying an iterator**
 ```python
@@ -584,7 +584,7 @@ Why: an iterator can be read once, so `tee` makes two copies if you need to read
 
 ---
 
-## 15. Streaming patterns for AI projects
+## 15. Streaming patterns for bigger projects
 
 ### 15.1 Reading a big file line by line
 An open file is an iterator over its lines, so it never loads the whole file. (`with open(...)` closes the file automatically; files are explained fully in Topic 08.)
@@ -601,24 +601,24 @@ list(read_clean("log.txt"))                  # ['line one', 'line two', 'line th
 ```
 A 10 GB log file works the same way as a 10-line one.
 
-### 15.2 Batching for embeddings
-APIs and models take a limited number of texts per call. Send them in **batches**.
+### 15.2 Batching (sending items in groups)
+APIs and models take a limited number of items per call. Send them in **batches**.
 ```python
 from itertools import batched
 
-def fake_embed(batch):                       # stands in for a real embedding call
-    return [[float(len(t))] for t in batch]
+def process_batch(batch):                    # stands in for a real API call
+    return [len(t) for t in batch]
 
-texts = [f"chunk{i}" for i in range(7)]
+items = [f"item{i}" for i in range(7)]
 total = 0
-for n, batch in enumerate(batched(texts, 3), start=1):
-    vecs = fake_embed(batch)
-    total += len(vecs)
-    print("batch", n, "size", len(batch), vecs[0])
+for n, batch in enumerate(batched(items, 3), start=1):
+    results = process_batch(batch)
+    total += len(results)
+    print("batch", n, "size", len(batch), results[0])
 print(total)
-# batch 1 size 3 [6.0]
-# batch 2 size 3 [6.0]
-# batch 3 size 1 [6.0]
+# batch 1 size 3 5
+# batch 2 size 3 5
+# batch 3 size 1 5
 # 7
 ```
 Your own batching generator (works on any Python version and shows how `batched` works inside):
@@ -642,21 +642,14 @@ def fake_llm_stream(answer):                 # stands in for the real API
     for word in answer.split():
         yield word + " "
 
-for token in fake_llm_stream("Refunds take five days"):
-    print(token, end="")                     # Refunds take five days
+for token in fake_llm_stream("Hello how are you"):
+    print(token, end="")                     # Hello how are you
 print()
 
-full = "".join(fake_llm_stream("Refunds take five days"))
-full                                         # 'Refunds take five days '
+full = "".join(fake_llm_stream("Hello how are you"))
+full                                         # 'Hello how are you '
 ```
-The real call looks like this (pseudo-code, needs an API key, not run here):
-```python
-stream = client.chat.completions.create(model="...", messages=[...], stream=True)
-for chunk in stream:                         # a generator of small pieces
-    piece = chunk.choices[0].delta.content or ""
-    print(piece, end="", flush=True)
-```
-FastAPI streams the same way: a route returns `StreamingResponse(your_generator())` (you will do this in the FastAPI phase).
+A real LLM API streams the same way: you loop over a generator of small pieces. FastAPI streams the same way: a route returns `StreamingResponse(your_generator())` (you will do this in the FastAPI phase).
 
 ---
 
@@ -681,8 +674,8 @@ g[0]                 # TypeError: 'generator' object is not subscriptable
 |---|---|---|
 | **Lazy filter** | `def f(items): for x in items: if ok(x): yield x` | Dropping empty or bad rows. |
 | **Lazy transform** | `def f(items): for x in items: yield change(x)` | Cleaning each text. |
-| **Pipeline** | `use(step3(step2(step1(source))))` | Read → clean → classify → batch. |
-| **Batcher** | `batch=[]; for x: batch.append(x); if len(batch)==n: yield batch; batch=[]` then yield the leftover | Embedding calls, database inserts. |
+| **Pipeline** | `use(step3(step2(step1(source))))` | Read → clean → sort into groups → batch. |
+| **Batcher** | `batch=[]; for x: batch.append(x); if len(batch)==n: yield batch; batch=[]` then yield the leftover | API calls, database inserts. |
 | **Generator expression into a function** | `sum(x for x in items)` / `"".join(...)` / `any(...)` | One pass, no list. |
 | **Take the first n** | `list(islice(gen, n))` | Previews, infinite generators. |
 | **Stream** | `for piece in stream: handle(piece)` | LLM output, big files, API pages. |
@@ -700,8 +693,8 @@ def step(source):
 
 ## 18. Use this when building (project guide)
 
-- **Customer Support Copilot:** read the ticket file lazily (section 15.1), clean and classify with generators, and batch the texts before embedding (section 15.2). It keeps memory small even for a large dataset.
-- **Embedding job:** `for batch in batched(texts, 100): vectors = embed(batch); save(vectors)`. Never `embed(all_texts)` in one call.
+- **Text-cleaning job:** read the file lazily (section 15.1), clean and sort with generators, and batch the items before sending them on (section 15.2). **Memory stays small even for a very large file.**
+- **Batch job (later, embeddings):** `for batch in batched(items, 100): results = process(batch); save(results)`. Never process all items in one call.
 - **Chat UI:** stream the LLM answer to the user as it arrives (section 15.3) so the user sees text immediately.
 - **Pandas later:** `pd.read_csv(path, chunksize=10_000)` returns an **iterator** of DataFrames. You loop over it exactly like a generator.
 - **PyTorch later:** a `DataLoader` is an iterable that gives batches, and you write `for batch in loader:`.
@@ -714,10 +707,10 @@ def step(source):
 
 ## 🧠 Quick Revision
 
-- Iterable = can be looped (`__iter__`). Iterator = gives items one at a time, remembers its position, **one use** (`__next__`). `iter()` makes an iterator, `next()` reads one, `StopIteration` means the end (a `for` loop catches it quietly).
+- **Iterable** = can be looped (`__iter__`). **Iterator** = gives items one at a time, remembers its position, **one use** (`__next__`). `iter()` makes an iterator, `next()` reads one, `StopIteration` means the end (a `for` loop catches it quietly).
 - `for x in items` = `iter(items)` plus repeated `next`. `next(it, default)` avoids the error.
 - Lists, strings, dicts, files and `range` are iterables. `range` is not an iterator. `map`, `filter`, `zip`, `enumerate`, `reversed` and files are lazy iterators.
-- `sum`, `list`, `in`, unpacking and `next` **consume** an iterator. A second pass gives nothing. Never change a dict or list's size while looping over it.
+- `sum`, `list`, `in`, unpacking and `next` **consume** an iterator. **A second pass gives nothing.** Never change a dict or list's size while looping over it.
 - Iterator class: `__iter__` returns `self` + `__next__`. Iterable class: `__iter__` returns a fresh iterator.
 - Lazy keeps memory small; eager (a list) keeps everything. A generator object is tiny, however many items it will make.
 - A function with `yield` is a **generator function**. Calling it runs nothing; each `next()` runs to the next `yield` and pauses with its variables kept. `return` ends it. It is used **once**.
@@ -726,8 +719,8 @@ def step(source):
 - Infinite generators are fine; limit them with `islice` or `break`.
 - Pipelines of generators pass **one item at a time through every step**.
 - `itertools`: `islice`, `count`, `cycle`, `repeat`, `chain`, `zip_longest`, `accumulate`, `product`, `combinations`, `permutations`, `takewhile`, `dropwhile`, `compress`, `starmap`, `pairwise`, `batched` (3.12+), `groupby` (sort first), `tee`.
-- AI uses: read big files line by line, embed in batches, stream LLM output, Pandas `chunksize`, PyTorch `DataLoader`.
-- Generator pitfalls: no `len` or index, used once, errors appear late, `list(gen)` defeats laziness.
+- Real uses: read big files line by line, process in batches, stream LLM output, Pandas `chunksize`, PyTorch `DataLoader`.
+- **Generator pitfalls:** no `len` or index, used once, errors appear late, `list(gen)` defeats laziness.
 
 ---
 
@@ -761,22 +754,22 @@ def double(it):
 for v in double(src()):
     print("got", v)
 ```
-**Task 5: ticket stream pipeline (the mini project).** Use `clean_text` and `classify` from Topic 05 (copy them in). Write three generators and connect them:
+**Task 5: message stream pipeline (the mini project).** Use `clean_text` and `classify` from Topic 05 (copy them in; the fruit/color version). Write three generators and connect them:
 1. `clean_lines(lines)`: yields the cleaned text of each line, **skipping empty ones**.
-2. `classify_lines(lines)`: yields `(category, text)`.
+2. `classify_lines(lines)`: yields `(group, text)`.
 3. `batches(iterable, size)`: yields lists of up to `size` items (your own version, not `itertools`).
 
-Run it on this data with batch size 3, print each batch with `f"batch {number}: {len(batch)} tickets"`, then each ticket as `f"  {category:<8} | {text}"`, and count categories with a `Counter`.
+Run it on this data with batch size 3, print each batch with `f"batch {number}: {len(batch)} messages"`, then each message as `f"  {group:<6} | {text}"`, and count groups with a `Counter`.
 ```python
 raw_lines = [
-    "  Order #4412: REFUND not received!!  ",
+    "  I like APPLE pie!!  ",
     "",
-    "Cannot reset my PASSWORD   ",
+    "The sky is BLUE   ",
     "   ",
-    "Charged twice for order #5521 ???",
-    "Late delivery... still waiting",
-    "refund please",
-    "Where is my parcel",
+    "Red and green apple???",
+    "Mango juice is sweet",
+    "blue bird",
+    "Hello there",
 ]
 ```
 **Task 6: compare.** Check that `itertools.batched(range(7), 3)` gives the same groups as your `batches(range(7), 3)` (note: `batched` gives tuples).
@@ -865,19 +858,17 @@ def clean_text(raw):
     return " ".join(text.split())
 
 def classify(text):
-    if "refund" in text or "charge" in text:
-        return "billing"
-    elif "password" in text or "login" in text:
-        return "login"
-    elif "delivery" in text or "late" in text:
-        return "shipping"
+    if "apple" in text or "mango" in text:
+        return "fruit"
+    elif "red" in text or "blue" in text:
+        return "color"
     else:
         return "other"
 
 def clean_lines(lines):
     for raw in lines:
         cleaned = clean_text(raw)
-        if cleaned:                          # skip empty tickets (empty text is falsy)
+        if cleaned:                          # skip empty messages (empty text is falsy)
             yield cleaned
 
 def classify_lines(lines):
@@ -895,42 +886,42 @@ def batches(iterable, size):
         yield batch
 
 raw_lines = [
-    "  Order #4412: REFUND not received!!  ",
+    "  I like APPLE pie!!  ",
     "",
-    "Cannot reset my PASSWORD   ",
+    "The sky is BLUE   ",
     "   ",
-    "Charged twice for order #5521 ???",
-    "Late delivery... still waiting",
-    "refund please",
-    "Where is my parcel",
+    "Red and green apple???",
+    "Mango juice is sweet",
+    "blue bird",
+    "Hello there",
 ]
 
 pipeline = classify_lines(clean_lines(raw_lines))      # nothing runs yet: all lazy
 counts = Counter()
 for number, batch in enumerate(batches(pipeline, 3), start=1):
-    print(f"batch {number}: {len(batch)} tickets")
-    for category, text in batch:
-        counts[category] += 1
-        print(f"  {category:<8} | {text}")
+    print(f"batch {number}: {len(batch)} messages")
+    for group, text in batch:
+        counts[group] += 1
+        print(f"  {group:<6} | {text}")
 print(dict(counts))
 ```
 **Output:**
 ```
-batch 1: 3 tickets
-  billing  | order #4412: refund not received
-  login    | cannot reset my password
-  billing  | charged twice for order #5521
-batch 2: 3 tickets
-  shipping | late delivery... still waiting
-  billing  | refund please
-  other    | where is my parcel
-{'billing': 3, 'login': 1, 'shipping': 1, 'other': 1}
+batch 1: 3 messages
+  fruit  | i like apple pie
+  color  | the sky is blue
+  fruit  | red and green apple
+batch 2: 3 messages
+  fruit  | mango juice is sweet
+  color  | blue bird
+  other  | hello there
+{'fruit': 3, 'color': 2, 'other': 1}
 ```
 Why it is built this way:
-- The pipeline is a chain of three generators, so no step builds a full list. The same code would work for a file with millions of lines (replace `raw_lines` with `read_clean(path)` from section 15.1).
+- **The pipeline is a chain of three generators, so no step builds a full list.** The same code would work for a file with millions of lines (replace `raw_lines` with `read_clean(path)` from section 15.1).
 - Empty lines are removed in `clean_lines` (the "skip empty" pattern from Topic 05).
-- The 8 raw lines give 6 tickets, which `batches` splits into 3 + 3. With 7 tickets the last batch would hold 1 (the leftover `if batch:` check).
-- Mistake to avoid: reusing the **same list** for every batch (`batch.clear()` instead of `batch = []`). If you collect the batches (for example `list(batches(...))`), they would all be the same, emptied list (Topic 01: one list, many names).
+- The 8 raw lines give 6 messages, which `batches` splits into 3 + 3. With 7 messages the last batch would hold 1 (the leftover `if batch:` check).
+- **Mistake to avoid:** reusing the **same list** for every batch (`batch.clear()` instead of `batch = []`). If you collect the batches (for example `list(batches(...))`), they would all be the same, emptied list (Topic 01: one list, many names).
 
 ### Task 6
 ```python
