@@ -419,3 +419,31 @@ print(approx(P, 2))     # [[3. 1.] [1. 3.]]    -> k = full rank gives P back EXA
 - **Singular values from eigenvalues:** `np.sqrt(np.linalg.eigvalsh(A.T @ A)[::-1])`. `AᵀA` is `(n, n)` and always symmetric.
 - **Low-rank approximation:** `U[:, :k] @ np.diag(s[:k]) @ Vt[:k]`. At full rank it gives `A` back. The error is `sqrt(sum of the squares of the dropped s)`.
 - **Which function:** `eig` for a square matrix, `eigh` for a symmetric one (covariance), `svd` for any matrix.
+
+---
+
+## Videos to revisit (free, on YouTube)
+
+Watch these when you want to recall an idea, after you have done the practice.
+
+| Video | What it helps you recall |
+|---|---|
+| [Eigenvectors and eigenvalues (3Blue1Brown, chapter 14, about 17 minutes)](https://www.youtube.com/watch?v=PFDu9oVAE-g) (also on the [lesson page](https://3blue1brown.com/lessons/eigenvalues)) | It shows eigenvectors as the vectors that are only stretched, never turned, and how `det(A − λI) = 0` finds the eigenvalues (sections 1 to 5). It works best if the determinant video (chapter 6) is fresh. |
+| Steve Brunton, "Singular Value Decomposition (SVD): Overview" and "Mathematical Overview" (the [full list of his SVD videos is here](https://classcentral.com/classroom/youtube-singular-value-decomposition-80323), with the YouTube links) | They explain `U`, `s` and `Vt`, rank, and what each piece of the SVD means (sections 6 to 8). |
+| Steve Brunton, "Singular Value Decomposition (SVD): Matrix Approximation" and "SVD: Image Compression [Python]" (same list) | They show the low-rank approximation of section 9 in code, and why keeping only the top pieces still looks almost the same. |
+| [Essence of linear algebra, full playlist (3Blue1Brown)](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) | It has the transformation, determinant and inverse chapters that eigenvalues build on. |
+
+---
+
+## Video resources (if you forget this file)
+
+Why this file: eigenvalues and SVD scored 69%, and you stopped one step early (before the eigenvector) twice.
+
+| Video | Language | What it contains |
+|---|---|---|
+| "Eigenvalues and Eigenvectors | Eigen Values Examples | Eigen Vectors Examples" (channel: Dr. Gajendra Purohit) | Hindi | The full by-hand method: det(A - lambda I) = 0, then the eigenvector. https://www.youtube.com/watch?v=GICp5jmoIg0 |
+| 3Blue1Brown, "Essence of linear algebra", Chapter 14 (Eigenvectors and eigenvalues) and Chapter 15 (A quick trick for computing eigenvalues) | English | The picture of what an eigenvector is, plus the 2x2 shortcut you use. Free at https://www.3blue1brown.com/topics/linear-algebra |
+| "Singular Value Decomposition" playlist (channel: Steve Brunton), start with "SVD: Overview", then "Matrix Approximation" | English | What U, S and Vt are, and low-rank approximation (your k-term formula). |
+| "Principal Component Analysis (PCA), Step-by-Step" (channel: StatQuest with Josh Starmer) | English | PCA through SVD, so it also prepares you for File 10. https://www.youtube.com/watch?v=FgakZw6K1QQ |
+
+Note: where no link is shown, search the exact title plus the channel name.

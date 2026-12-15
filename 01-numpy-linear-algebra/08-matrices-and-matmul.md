@@ -473,3 +473,31 @@ S = Xn @ Xn.T                                        # (n, d) @ (d, n) -> (n, n)
 - **Layer:** `X @ W + b`. Shapes `(n,d) @ (d,k) + (k,) → (n,k)`.
 - **`X.T @ X`** is `(d, d)` for any `n`.
 - **Cosine table:** `Xn = X / norm(X, axis=1, keepdims=True)`, then `Xn @ Xn.T`, shape `(n, n)`.
+
+---
+
+## Videos to revisit (free, on YouTube)
+
+Watch these when you want to recall an idea, after you have done the practice. All are from 3Blue1Brown's Essence of linear algebra series (the chapters are listed on [this page](https://3blue1brown.com/topics/linear-algebra)).
+
+| Video | What it helps you recall |
+|---|---|
+| Linear transformations and matrices (chapter 3) | It shows a matrix as something that moves space, which is why `A @ x` turns or stretches a vector (section 5). |
+| [Matrix multiplication as composition (chapter 4)](https://3blue1brown.com/lessons/matrix-multiplication) | It explains why `A @ B` is "row times column" and why the order matters, so `AB ≠ BA` (sections 3 and 4). |
+| The determinant (chapter 6) | It shows the determinant as how much an area is scaled, so det = 0 means the space is squashed flat (section 6). |
+| Inverse matrices, column space and null space (chapter 7) | It explains the inverse, rank, and why a singular matrix has no inverse (sections 6 to 8). |
+| [Essence of linear algebra, full playlist](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) | It has all the chapters above in order. |
+
+---
+
+## Video resources (if you forget this file)
+
+Why this file: matrices scored 62%, the lowest, and shapes, determinant, inverse and rank all need a clear picture.
+
+| Video | Language | What it contains |
+|---|---|---|
+| 3Blue1Brown, "Essence of linear algebra", Chapter 3 (Linear transformations and matrices) and Chapter 4 (Matrix multiplication as composition) | English | Why `A @ B` works the way it does and why AB is not BA. Free at https://www.3blue1brown.com/topics/linear-algebra |
+| 3Blue1Brown, Chapter 6 (The determinant) and Chapter 7 (Inverse matrices, column space and rank) | English | What the determinant, inverse and rank actually mean. |
+| "Rank Of Matrix | How to find Rank of Matrix | MATRICES | Linear Algebra" (channel: Dr. Gajendra Purohit) | Hindi | Rank by hand using the minor method, row echelon form and normal form. https://www.youtube.com/watch?v=ccaHV-ukK2o |
+| "Linear Algebra Full Course in Hindi - Machine Learning" (channel: Digital Daru) | Hindi | Matrix multiplication with the (m,n)@(n,p) shape rule. |
+| "Linear Algebra for Machine Learning" playlist (channel: Jon Krohn) | English | Matrix multiplication, solving linear systems and why it matters for neural networks. |

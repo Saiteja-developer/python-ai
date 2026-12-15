@@ -521,3 +521,31 @@ print((a - p) @ b)                       # 0.0         -> check: perpendicular p
 - **`axis=k` is the k-th number in the shape.** Distance table: sum over `axis=2`. Per-row norm: `axis=1, keepdims=True`.
 - **Cosine table:** normalize rows, then `Zn @ Zn.T`.
 - **Projection:** `(a @ b) / (b @ b) * b`. Give the vector, the perpendicular part, and the scalar projection `(a @ b) / |b|`. Check `(a - p) @ b = 0`.
+
+---
+
+## Videos to revisit (free, on YouTube)
+
+Watch these when you want to recall an idea, after you have done the practice.
+
+| Video | What it helps you recall |
+|---|---|
+| [Vectors, what even are they? (3Blue1Brown, Essence of linear algebra, chapter 1)](https://3blue1brown.com/topics/linear-algebra) | It builds the picture of a vector as an arrow with i and j components, which matches sections 1 to 4 (add, scale, norm, unit vector). |
+| [Dot products and duality (3Blue1Brown, chapter 9, about 14 minutes)](https://3blue1brown.com/lessons/dot-products) | It shows the dot product as a projection, which explains a·b = (length of a) × (length of b) × cos θ and the projection formula in sections 6 and 11. |
+| "Cosine Similarity, Clearly Explained!!!" (search this exact title on YouTube; I could not confirm a direct link) | It explains cosine similarity in plain steps, which matches section 9. |
+| [Essence of linear algebra, full playlist (3Blue1Brown)](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) | It is the full free series that Files 07, 08 and 09 follow. |
+
+---
+
+## Video resources (if you forget this file)
+
+Why this file: dot product, norm and cosine are the base of embeddings and RAG, and you scored 71%.
+
+| Video | Language | What it contains |
+|---|---|---|
+| 3Blue1Brown, "Essence of linear algebra", Chapter 1 (Vectors) and Chapter 9 (Dot products and duality) | English | Pictures of what a vector and a dot product mean; the best intuition video for this topic. Lessons are also free at https://www.3blue1brown.com/topics/linear-algebra |
+| "Linear Algebra Full Course in Hindi - Machine Learning" (channel: Digital Daru) | Hindi | Vectors, dot product and matrix basics for machine learning, in Hindi. |
+| "Complete Linear algebra for Machine Learning in Hindi" (channel: Data Dissection) | Hindi | Dot product as projection onto another vector, in Hindi. |
+| "Chai aur Numpy" (channel: Chai aur Code) | Hindi | Later part covers dot product and cosine similarity as used in vector databases. |
+
+Note: search the exact title plus the channel name; I could not open the YouTube links directly.

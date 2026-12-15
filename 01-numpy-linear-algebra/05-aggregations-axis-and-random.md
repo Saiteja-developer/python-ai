@@ -499,3 +499,18 @@ print(train_data.shape, test_data.shape)    # (8,) (2,)
 - `replace=True` can repeat. `replace=False` cannot.
 - **Train/test split:** `rng.permutation(n)`, slice the indexes, then `data[train_idx]`.
 - Don't name a variable `id`. NumPy's `Generator` is not a Python generator.
+
+---
+
+## Video resources (if you forget this file)
+
+Why this file: your axis choice was the most repeated weak spot, so a short visual refresher is worth it.
+
+| Video | Language | What it contains |
+|---|---|---|
+| NumPy axis (Hindi), in the playlist "Data Analysis and Visualization in Hindi" | Hindi | How axis=0 and axis=1 work with sum and mean, with small examples. |
+| "Complete Numpy Tutorial In Hindi" (channel: codeitup, 22 videos) | Hindi | Full NumPy basics in order; use it to revisit aggregations. |
+| "Numpy Tutorial in Hindi" (channel: CodeWithHarry) | Hindi | Beginner-friendly NumPy walkthrough. |
+| Official guide: numpy.org/doc/stable/user/absolute_beginners.html | English | Written reference, free, always correct. |
+
+Note: I could not open the exact YouTube links, so search the title plus the channel name. The first result is normally the right one.

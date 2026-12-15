@@ -396,3 +396,17 @@ print(np.repeat(m, 2, axis=1))
 - Standardize columns: `(X - X.mean(axis=0)) / X.std(axis=0)`.
 - `np.broadcast_shapes(s1, s2)` checks shapes. `np.broadcast_to` gives a read-only view.
 - `np.tile` repeats the whole array. `np.repeat` repeats each item. Both **copy**, so prefer broadcasting.
+
+---
+
+## Video resources (if you forget this file)
+
+Why this file: broadcasting scored 63%, and per-row operations with keepdims were the weak point.
+
+| Video | Language | What it contains |
+|---|---|---|
+| "Numpy Array Broadcasting In Python Explained" (channel: mCoding) | English | The broadcasting rules, with the shape-matching idea shown step by step. |
+| "NumPy operations on two or more array (Hindi)" in "Data Analysis and Visualization in Hindi" | Hindi | Operations between arrays of different shapes, explained in Hindi. |
+| Official page: numpy.org/doc/stable/user/basics.broadcasting.html | English | The exact rules with diagrams; the best page to re-read before an exam or interview. |
+
+Note: search the exact title plus the channel name on YouTube; I could not open these links directly.
