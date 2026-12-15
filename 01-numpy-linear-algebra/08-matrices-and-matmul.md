@@ -253,6 +253,40 @@ print(np.trace(A))                   # 5    -> sum of the diagonal (1 + 4)
 print(np.isclose(np.linalg.det(A @ B), np.linalg.det(A) * np.linalg.det(B)))    # True
 ```
 
+### Rank by hand (row reduction)
+
+**Rank = the number of non-zero rows left after row operations** (the echelon form). Allowed operations: swap rows, multiply a row by a number, and add or subtract a multiple of one row from another.
+
+**Example:** `A = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]`
+
+```
+R2 → R2 − 4·R1   :  [4−4, 5−8, 6−12]  = [0, −3, −6]
+R3 → R3 − 7·R1   :  [7−7, 8−14, 9−21] = [0, −6, −12]
+R3 → R3 − 2·R2   :  [0, −6−(−6), −12−(−12)] = [0, 0, 0]
+```
+
+```
+| 1   2   3 |
+| 0  −3  −6 |      two non-zero rows, so rank = 2
+| 0   0   0 |
+```
+
+```python
+A = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+print(np.linalg.matrix_rank(A))      # 2
+```
+
+**Shortcuts:**
+
+| Case | Rank |
+|---|---|
+| Square `n × n` with det ≠ 0 | **n** (full rank) |
+| `2×2` with det = 0, not all zeros | **1** |
+| Zero matrix | **0** |
+| Any matrix `m × n` | at most `min(m, n)` |
+
+**Minor method (the JEE definition):** rank = the size of the largest square submatrix whose determinant is not 0. For the matrix above, the full det is 0, so rank < 3. The submatrix `[[1, 2], [4, 5]]` has det = 5 − 8 = −3 ≠ 0, so **rank = 2**.
+
 ### Common mistake: det needs a SQUARE matrix
 
 ```python
@@ -435,7 +469,7 @@ S = Xn @ Xn.T                                        # (n, d) @ (d, n) -> (n, n)
 - **Inverse (2×2):** `(1/det) · [[d, -b], [-c, a]]`. Check with `np.allclose(A @ Ainv, np.eye(n))`.
 - **`det`, `inv` and `solve` need a square matrix.**
 - **Solve `Ax = b`:** `np.linalg.solve(A, b)`, which is better than `inv(A) @ b`. Verify with `A @ x`, which should equal `b`.
-- **`np.trace(A)`** = sum of the diagonal. **`np.linalg.matrix_rank(A)`** = number of independent rows.
+- **`np.trace(A)`** = sum of the diagonal. **`np.linalg.matrix_rank(A)`** = number of independent rows. **By hand:** row-reduce, then count the non-zero rows.
 - **Layer:** `X @ W + b`. Shapes `(n,d) @ (d,k) + (k,) → (n,k)`.
 - **`X.T @ X`** is `(d, d)` for any `n`.
 - **Cosine table:** `Xn = X / norm(X, axis=1, keepdims=True)`, then `Xn @ Xn.T`, shape `(n, n)`.
